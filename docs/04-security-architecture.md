@@ -49,7 +49,7 @@ Automatic signals that block publication regardless of claimed status:
 
 1. Edge: Cloudflare WAF and rate limits.
 2. Next.js handler: zod validation, session check, role check from the database.
-3. Postgres RLS on every table (RLS is enabled and forced; tests assert no table is missing it).
+3. Postgres RLS on every table (tests assert no table in `public` is missing it).
 4. Column privileges for sensitive columns.
 5. Security-definer functions with `set search_path = ''` and explicit role checks for privileged operations.
 6. Database constraints that make unsafe states unrepresentable (for example an unverified, published artifact with a stored binary).

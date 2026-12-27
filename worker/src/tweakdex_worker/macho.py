@@ -11,6 +11,7 @@ import struct
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import der
 from .errors import InspectionError
 
 MH_MAGIC = 0xFEEDFACE
@@ -33,6 +34,14 @@ CSMAGIC_EMBEDDED_ENTITLEMENTS = 0xFADE7171
 CSMAGIC_EMBEDDED_DER_ENTITLEMENTS = 0xFADE7172
 CSMAGIC_BLOBWRAPPER = 0xFADE0B01
 
+CS_ADHOC = 0x2
+CS_HARD = 0x100
+CS_KILL = 0x200
+CS_RUNTIME = 0x10000
+CS_LINKER_SIGNED = 0x20000
+FLAG_NAMES = {CS_ADHOC: "adhoc", CS_HARD: "hard", CS_KILL: "kill", CS_RUNTIME: "runtime", CS_LINKER_SIGNED: "linker-signed"}
+HASH_TYPES = {1: "sha1", 2: "sha256", 3: "sha256-truncated", 4: "sha384"}
+
 CPU_TYPES = {7: "x86", 0x01000007: "x86_64", 12: "arm", 0x0100000C: "arm64", 0x0200000C: "arm64_32"}
 
 MAX_LOAD_COMMANDS = 4096
@@ -51,7 +60,34 @@ class SliceInfo:
     identifier: str | None = None
     team_id: str | None = None
     entitlements: dict[str, Any] | None = None
+    has_der_entitlements: bool = False
     has_cms_signature: bool = False
+    code_directory_count: int = 0
+    cd_version: int | None = None
+    cd_flags: int | None = None
+    hash_types: list[str] = field(default_factory=list)
+    signers: list[dict[str, Any]] | None = None
+    signature_notes: list[str] = field(default_factory=list)
+
+    @property
+    def signature_kind(self) -> str:
+        if self.signature_offset is None:
+            return "unsigned"
+        if self.cd_flags is not None and self.cd_flags & CS_ADHOC:
+            return "adhoc"
+        return "certificate" if self.has_cms_signature else "adhoc"
+
+    def signing_summary(self) -> dict[str, Any]:
+        return {
+            "kind": self.signature_kind,
+            "code_directories": self.code_directory_count,
+            "code_directory_version": hex(self.cd_version) if self.cd_version is not None else None,
+            "flags": _flag_names(self.cd_flags or 0),
+            "hash_types": self.hash_types,
+            "der_entitlements": self.has_der_entitlements,
+            "certificates": self.signers or [],
+            "notes": self.signature_notes,
+        }
 
 
 def _u32(data: bytes, offset: int, big: bool = False) -> int:
@@ -156,7 +192,10 @@ def parse_code_signature(blob: bytes, info: SliceInfo) -> None:
             raise InspectionError("signature_malformed", "blob length out of range")
         body = blob[sub : sub + sub_len]
         if magic == CSMAGIC_CODEDIRECTORY:
+            info.code_directory_count += 1
             _parse_code_directory(body, info)
+        elif magic == CSMAGIC_EMBEDDED_DER_ENTITLEMENTS:
+            info.has_der_entitlements = True
         elif magic == CSMAGIC_EMBEDDED_ENTITLEMENTS and info.entitlements is None:
             raw = body[8:]
             if len(raw) > MAX_ENTITLEMENTS_BYTES:
@@ -170,17 +209,36 @@ def parse_code_signature(blob: bytes, info: SliceInfo) -> None:
             info.entitlements = _json_safe(parsed)
         elif magic == CSMAGIC_BLOBWRAPPER:
             info.has_cms_signature = len(body) > 8
+            if info.has_cms_signature:
+                try:
+                    info.signers = [c.to_dict() for c in der.cms_certificates(body[8:])]
+                except InspectionError as exc:
+                    # An unreadable CMS blob is worth a reviewer's attention but is not malformed packaging.
+                    info.signature_notes.append(f"cms_unreadable: {exc.message}")
 
 
 def _parse_code_directory(cd: bytes, info: SliceInfo) -> None:
     version = _u32(cd, 8, True)
+    flags = _u32(cd, 12, True)
     ident_offset = _u32(cd, 20, True)
+    if len(cd) < 40:
+        raise InspectionError("signature_malformed", "code directory is too short")
+    hash_type = HASH_TYPES.get(cd[37], f"unknown-{cd[37]}")
+    if hash_type not in info.hash_types:
+        info.hash_types.append(hash_type)
+    if info.cd_version is None:
+        info.cd_version = version
+        info.cd_flags = flags
     if info.identifier is None:
         info.identifier = _cstring(cd, ident_offset, 256)
     if version >= 0x20200 and len(cd) >= 52:
         team_offset = _u32(cd, 48, True)
         if team_offset:
             info.team_id = _cstring(cd, team_offset, 32) or None
+
+
+def _flag_names(flags: int) -> list[str]:
+    return [name for bit, name in FLAG_NAMES.items() if flags & bit]
 
 
 def _json_safe(value: Any) -> Any:

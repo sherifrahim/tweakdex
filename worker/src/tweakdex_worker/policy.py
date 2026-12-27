@@ -26,8 +26,10 @@ class PolicyResult:
 def evaluate(inspection: Inspection, expected_bundle_id: str | None = None) -> PolicyResult:
     result = PolicyResult()
 
+    encrypted_nested = [b["path"] for b in inspection.nested_bundles if b.get("encrypted")]
     if inspection.is_encrypted:
-        result.blocked.append("fairplay_encrypted: App Store encrypted binary, cannot be redistributed")
+        where = f" (also in {', '.join(encrypted_nested[:3])})" if encrypted_nested else ""
+        result.blocked.append(f"fairplay_encrypted: App Store encrypted binary, cannot be redistributed{where}")
     elif inspection.app_store_residue:
         result.blocked.append(
             "decrypted_app_store_binary: App Store purchase metadata present on an unencrypted binary"
@@ -55,5 +57,19 @@ def evaluate(inspection: Inspection, expected_bundle_id: str | None = None) -> P
     if sensitive:
         result.review.append("private_entitlements: " + ", ".join(sorted(sensitive)[:5]))
 
+    signing = inspection.signing or {}
+    certificates = signing.get("certificates") or []
+    if certificates:
+        leaf = certificates[0]
+        issuer = (leaf.get("issuer_cn") or "").lower()
+        if "apple" not in issuer:
+            result.review.append(f"signer_not_apple_issued: leaf certificate issued by {leaf.get('issuer_cn') or 'unknown'}")
+        subject = (leaf.get("subject_cn") or "").lower()
+        if profile.get("kind") == "enterprise" or "enterprise" in subject:
+            result.review.append("enterprise_certificate: check that this team authorised distribution")
+    if signing.get("hash_types") == ["sha1"]:
+        result.review.append("weak_signature_hash: code directory uses SHA-1 only")
+
     result.review.extend(f"note: {note}" for note in inspection.notes)
+    result.review.extend(f"note: {note}" for note in signing.get("notes", []))
     return result

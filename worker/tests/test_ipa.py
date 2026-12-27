@@ -123,3 +123,78 @@ def test_sha256_stream_enforces_limit():
     assert size == 3
     with pytest.raises(ValueError):
         sha256_stream(io.BytesIO(b"abcd"), max_bytes=3)
+
+
+# ---------------------------------------------------------------------------
+# Signing metadata, nested bundles and Info.plist intelligence
+# ---------------------------------------------------------------------------
+from builders import cms_signed_data, der_certificate  # noqa: E402
+from tweakdex_worker import macho  # noqa: E402
+
+
+def test_signing_certificates_from_the_cms_blob():
+    leaf = der_certificate({"cn": "Apple Development: Jane Doe (Q1W2E3R4T5)", "ou": "ABCDE12345", "o": "Jane Doe"},
+                           {"cn": "Apple Worldwide Developer Relations Certification Authority"})
+    root = der_certificate({"cn": "Apple Worldwide Developer Relations Certification Authority"}, {"cn": "Apple Root CA"})
+    exe = thin_macho(cms=cms_signed_data(leaf, root), cd_flags=macho.CS_RUNTIME)
+    result = inspect(ipa(executable=exe))
+    signing = result.signing
+    assert signing["kind"] == "certificate" and signing["flags"] == ["runtime"] and signing["hash_types"] == ["sha256"]
+    assert signing["code_directory_version"] == "0x20400"
+    first = signing["certificates"][0]
+    assert first["subject_ou"] == "ABCDE12345" and first["subject_cn"].startswith("Apple Development")
+    assert first["not_after"] == "2027-01-01T00:00:00+00:00"
+    assert len(signing["certificates"]) == 2
+    assert evaluate(result).review == []
+
+
+def test_signer_mismatches_and_foreign_issuers_go_to_review():
+    leaf = der_certificate({"cn": "iPhone Distribution: Someone Else", "ou": "ZZZZZ99999"}, {"cn": "Shady Signing CA"})
+    result = inspect(ipa(executable=thin_macho(cms=cms_signed_data(leaf))))
+    review = " ".join(evaluate(result).review)
+    assert "signer_not_apple_issued" in review
+    assert "signing certificate team does not match" in review
+
+
+def test_adhoc_and_broken_cms_are_reported_not_fatal():
+    adhoc = inspect(ipa(executable=thin_macho(cd_flags=macho.CS_ADHOC, team_id=None)))
+    assert adhoc.signing["kind"] == "adhoc" and "adhoc" in adhoc.signing["flags"]
+    broken = inspect(ipa(executable=thin_macho(cms=b"\x30\x03\x06\x01\x00")))
+    assert broken.signing["notes"] and broken.signing["notes"][0].startswith("cms_unreadable")
+    assert any("cms_unreadable" in r for r in evaluate(broken).review)
+
+
+def test_nested_bundles_are_inspected_and_encryption_anywhere_blocks():
+    import plistlib
+
+    ext_info = plistlib.dumps({"CFBundleIdentifier": "org.example.app.widget", "CFBundleExecutable": "Widget",
+                               "NSExtension": {"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"}})
+    alien_info = plistlib.dumps({"CFBundleIdentifier": "com.tracker.sdk", "CFBundleExecutable": "Sdk"})
+    files = {
+        "Payload/Example.app/PlugIns/Widget.appex/Info.plist": ext_info,
+        "Payload/Example.app/PlugIns/Widget.appex/Widget": thin_macho(cryptid=1),
+        "Payload/Example.app/PlugIns/Sdk.appex/Info.plist": alien_info,
+        "Payload/Example.app/PlugIns/Sdk.appex/Sdk": thin_macho(),
+    }
+    result = inspect(ipa(extra=files))
+    widget = next(b for b in result.nested_bundles if b["path"] == "PlugIns/Widget.appex")
+    assert widget == {"path": "PlugIns/Widget.appex", "bundle_id": "org.example.app.widget", "encrypted": True,
+                      "extension_point": "com.apple.widgetkit-extension"}
+    assert result.is_encrypted is True
+    policy = evaluate(result)
+    assert any("PlugIns/Widget.appex" in b for b in policy.blocked)
+    assert any("unrelated bundle ID" in r for r in policy.review)
+
+
+def test_info_plist_intelligence():
+    info = {
+        "CFBundleURLTypes": [{"CFBundleURLSchemes": ["example", "example-auth"]}, "junk"],
+        "UIDeviceFamily": [1, 2],
+        "UIRequiredDeviceCapabilities": ["arm64", "nfc"],
+        "NSCameraUsageDescription": "Scan", "NSFaceIDUsageDescription": "Unlock", "NSOther": "x",
+    }
+    result = inspect(ipa(info=info))
+    assert result.url_schemes == ["example", "example-auth"]
+    assert result.device_families == ["ipad", "iphone"]
+    assert result.required_capabilities == ["arm64", "nfc"]
+    assert result.usage_descriptions == ["NSCameraUsageDescription", "NSFaceIDUsageDescription"]

@@ -10,7 +10,51 @@ import zipfile
 from tweakdex_worker import macho
 
 
-def code_signature(identifier: str, team_id: str | None, entitlements: dict | None) -> bytes:
+def tlv(tag: int, content: bytes) -> bytes:
+    n = len(content)
+    if n < 0x80:
+        length = bytes([n])
+    else:
+        raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+        length = bytes([0x80 | len(raw)]) + raw
+    return bytes([tag]) + length + content
+
+
+def der_oid(dotted: str) -> bytes:
+    parts = [int(p) for p in dotted.split(".")]
+    body = bytes([parts[0] * 40 + parts[1]])
+    for value in parts[2:]:
+        chunk = [value & 0x7F]
+        value >>= 7
+        while value:
+            chunk.append(0x80 | (value & 0x7F))
+            value >>= 7
+        body += bytes(reversed(chunk))
+    return tlv(0x06, body)
+
+
+def der_name(**attrs: str) -> bytes:
+    oids = {"cn": "2.5.4.3", "o": "2.5.4.10", "ou": "2.5.4.11"}
+    rdns = b"".join(tlv(0x31, tlv(0x30, der_oid(oids[k]) + tlv(0x0C, v.encode()))) for k, v in attrs.items())
+    return tlv(0x30, rdns)
+
+
+def der_certificate(subject: dict, issuer: dict, not_before: str = "250101000000Z", not_after: str = "270101000000Z") -> bytes:
+    algorithm = tlv(0x30, der_oid("1.2.840.113549.1.1.11") + tlv(0x05, b""))
+    tbs = tlv(0x30, tlv(0xA0, tlv(0x02, b"\x02")) + tlv(0x02, b"\x01") + algorithm + der_name(**issuer)
+              + tlv(0x30, tlv(0x17, not_before.encode()) + tlv(0x17, not_after.encode()))
+              + der_name(**subject) + tlv(0x30, algorithm + tlv(0x03, b"\x00key")))
+    return tlv(0x30, tbs + algorithm + tlv(0x03, b"\x00sig"))
+
+
+def cms_signed_data(*certificates: bytes) -> bytes:
+    signed = tlv(0x30, tlv(0x02, b"\x01") + tlv(0x31, b"") + tlv(0x30, der_oid("1.2.840.113549.1.7.1"))
+                 + tlv(0xA0, b"".join(certificates)) + tlv(0x31, b""))
+    return tlv(0x30, der_oid("1.2.840.113549.1.7.2") + tlv(0xA0, signed))
+
+
+def code_signature(identifier: str, team_id: str | None, entitlements: dict | None, cms: bytes | None = None,
+                   flags: int = 0) -> bytes:
     ident = identifier.encode() + b"\x00"
     team = (team_id.encode() + b"\x00") if team_id else b""
     cd_header = 52
@@ -19,12 +63,14 @@ def code_signature(identifier: str, team_id: str | None, entitlements: dict | No
     cd_len = cd_header + len(ident) + len(team)
     cd = struct.pack(
         ">IIIIIIIIIBBBBIII",
-        macho.CSMAGIC_CODEDIRECTORY, cd_len, 0x20400, 0, 0, ident_off, 0, 0, 0, 32, 2, 0, 12, 0, 0, team_off,
+        macho.CSMAGIC_CODEDIRECTORY, cd_len, 0x20400, flags, 0, ident_off, 0, 0, 0, 32, 2, 0, 12, 0, 0, team_off,
     ) + ident + team
     blobs = [(0, cd)]
     if entitlements is not None:
         xml = plistlib.dumps(entitlements)
         blobs.append((5, struct.pack(">II", macho.CSMAGIC_EMBEDDED_ENTITLEMENTS, 8 + len(xml)) + xml))
+    if cms is not None:
+        blobs.append((0x10000, struct.pack(">II", macho.CSMAGIC_BLOBWRAPPER, 8 + len(cms)) + cms))
     header_len = 12 + 8 * len(blobs)
     index, body, offset = b"", b"", header_len
     for kind, blob in blobs:
@@ -41,6 +87,8 @@ def thin_macho(
     identifier: str = "org.example.app",
     team_id: str | None = "ABCDE12345",
     entitlements: dict | None = None,
+    cms: bytes | None = None,
+    cd_flags: int = 0,
 ) -> bytes:
     commands = b""
     if cryptid is not None:
@@ -49,7 +97,7 @@ def thin_macho(
         name = lib.encode() + b"\x00"
         size = (24 + len(name) + 7) & ~7
         commands += struct.pack("<IIIIII", macho.LC_LOAD_DYLIB, size, 24, 0, 0, 0) + name.ljust(size - 24, b"\x00")
-    sig = code_signature(identifier, team_id, entitlements)
+    sig = code_signature(identifier, team_id, entitlements, cms, cd_flags)
     ncmds = (1 if cryptid is not None else 0) + len(dylibs) + 1
     header_len = 32
     sig_offset = header_len + len(commands) + 16 + 64  # leave a gap for "code"

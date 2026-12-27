@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any
 
 import psycopg
@@ -46,7 +47,7 @@ def sync_repository(
         result = fetcher(repo["source_url"], etag=repo["etag"], policy=policy)
         if result.not_modified:
             _record_success(conn, repo["id"], etag=repo["etag"], status="not_modified",
-                            stats={"not_modified": True, "fetch_ms": result.elapsed_ms})
+                            stats={"not_modified": True, "fetch_ms": result.elapsed_ms}, merge=True)
             return {"not_modified": True}
         parsed = parse_source(result.body)
         if not parsed.apps and parsed.skipped:
@@ -65,6 +66,8 @@ def sync_repository(
 
 
 def _store(conn: psycopg.Connection, repository_id: Any, parsed: ParsedSource) -> dict[str, Any]:
+    # One timestamp for the whole listing, so "no longer listed" is exactly last_seen_at < listed_at.
+    listed_at = datetime.now(timezone.utc)
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("select lower(external_bundle_id) as b from public.repository_apps where repository_id = %s",
                     (repository_id,))
@@ -78,18 +81,19 @@ def _store(conn: psycopg.Connection, repository_id: Any, parsed: ParsedSource) -
                 latest.version if latest else None,
                 latest.download_url if latest else None,
                 Jsonb(app.payload()),
+                listed_at,
             ))
         cur.executemany(
             """insert into public.repository_apps
                  (repository_id, external_bundle_id, external_name, external_version, external_download_url,
                   external_payload, last_seen_at)
-               values (%s, %s, %s, %s, %s, %s, now())
+               values (%s, %s, %s, %s, %s, %s, %s)
                on conflict (repository_id, external_bundle_id) do update set
                  external_name = excluded.external_name,
                  external_version = excluded.external_version,
                  external_download_url = excluded.external_download_url,
                  external_payload = excluded.external_payload,
-                 last_seen_at = now()""",
+                 last_seen_at = excluded.last_seen_at""",
             rows,
         )
 
@@ -139,18 +143,21 @@ def _store(conn: psycopg.Connection, repository_id: Any, parsed: ParsedSource) -
         "versions_imported": imported,
         "skipped": parsed.skipped,
         "warnings": len(parsed.warnings),
+        "listed_at": listed_at.isoformat(),
     }
 
 
 def _record_success(conn: psycopg.Connection, repository_id: Any, *, etag: str | None, status: str,
-                    stats: dict[str, Any]) -> None:
+                    stats: dict[str, Any], merge: bool = False) -> None:
+    """A not-modified sync keeps the previous listing stats (including listed_at) and adds to them."""
     with conn.cursor() as cur:
         cur.execute(
             """update public.repositories set
                  etag = %s, last_synced_at = now(), last_attempt_at = now(), last_sync_status = %s,
-                 last_error = null, consecutive_failures = 0, status = 'active', last_sync_stats = %s
+                 last_error = null, consecutive_failures = 0, status = 'active',
+                 last_sync_stats = case when %s then coalesce(last_sync_stats, '{}'::jsonb) || %s else %s end
                where id = %s""",
-            (etag, status, Jsonb(stats), repository_id),
+            (etag, status, merge, Jsonb(stats), Jsonb(stats), repository_id),
         )
     conn.commit()
 

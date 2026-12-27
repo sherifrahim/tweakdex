@@ -21,6 +21,9 @@ export function SiteHeader({ signedIn, isStaff = false, unread = 0 }: { signedIn
           <Link href="/categories" className="hover:text-foreground">
             Categories
           </Link>
+          <Link href="/repositories" className="hover:text-foreground">
+            Repositories
+          </Link>
           <Link href="/about" className="hover:text-foreground">
             How we verify
           </Link>

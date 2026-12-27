@@ -103,10 +103,10 @@ Column privileges: `storage_bucket`, `storage_key` and `source_url` are not read
 `artifact_id` (cascade), `engine`, `engine_version`, `verdict`, `detections`, `report jsonb`, `scanned_at`. A trigger moves the artifact to `flagged` on a `malicious` verdict.
 
 ### repositories
-`name`, `slug citext unique`, `source_url unique` (https only), `format`, `description`, `homepage_url`, `status`, `owner_id`, `sync_interval_minutes` (15 to 10080), `etag`, `last_synced_at`, `last_sync_status`, `last_error`, `consecutive_failures`.
+`name`, `slug citext unique`, `source_url unique` (https only), `format`, `description`, `homepage_url`, `status`, `owner_id`, `sync_interval_minutes` (15 to 10080), `etag`, `last_synced_at`, `last_attempt_at`, `last_sync_status`, `last_sync_stats jsonb` (counts and `listed_at`), `last_error`, `consecutive_failures`. Five final failures in a row set `failing`; the scheduler doubles the interval per failure (capped at 7 days).
 
 ### repository_apps
-`repository_id` (cascade), `app_id` (nullable, set null), `external_bundle_id`, `external_name`, `external_version`, `external_download_url`, `external_payload jsonb`, `first_seen_at`, `last_seen_at`. Unique `(repository_id, external_bundle_id)`. `external_download_url` is not readable by clients.
+`repository_id` (cascade), `app_id` (nullable, set null), `external_bundle_id`, `external_name`, `external_version`, `external_download_url`, `external_payload jsonb`, `first_seen_at`, `last_seen_at`. Unique `(repository_id, external_bundle_id)`. `external_download_url` (https only) is not readable by clients and is never fetched. `external_payload` holds sanitized metadata without links and is public. `version_source` (staff only, at most one per app) lets the crawler import that app's versions into `app_versions`, which records `source_repository_id` as provenance. A listing can only be linked to an app with the same bundle ID.
 
 ### submissions
 `submitter_id`, `kind`, `status`, `app_id`, `artifact_id`, `repository_id`, `payload jsonb`, `claimed_rights_status`, `rights_evidence`, `reviewer_id`, `review_notes`, `reviewed_at`. Check: `repository` kind needs `repository_id` or a source URL in payload. Non-staff can only move their own submission between `draft`, `submitted` and `withdrawn` (trigger).
@@ -118,13 +118,22 @@ Composite PK `(app_id, category_id)`, both cascade.
 Composite PK `(user_id, app_id)`, both cascade. The basis of the personal library.
 
 ### reports
-`reporter_id`, `app_id`, `artifact_id`, `reason`, `details` (10 to 4000 chars), `status`, `handled_by`, `handled_at`. Must reference an app or an artifact.
+`reporter_id`, `app_id`, `artifact_id`, `reason`, `details` (10 to 4000 chars), `status`, `handled_by`, `handled_at`, `resolution_notes`. Must reference an app or an artifact.
 
 ### ingestion_jobs
 `type`, `status`, `repository_id`, `artifact_id`, `payload jsonb`, `priority`, `attempts`, `max_attempts`, `run_after`, `locked_at`, `locked_by`, `last_error`, `finished_at`. Check: repository jobs need `repository_id`, artifact jobs need `artifact_id`. Partial unique index prevents two active jobs of the same type for the same target. Index `(status, run_after, priority)` for the claim query.
 
 ### audit_logs
 `id bigint identity`, `actor_id`, `action`, `entity_type`, `entity_id`, `before jsonb`, `after jsonb`, `created_at`. Written by triggers on sensitive tables and by server code via a security-definer function. Updates and deletes are blocked for every role by trigger.
+
+### notifications (milestone 8)
+`user_id`, `kind` (`new_version`), `app_id`, `app_version_id`, `read_at`, `emailed_at`, `created_at`. Unique `(user_id, app_version_id)`. Written only by a trigger on `app_versions`: the newest version of an approved app notifies everyone who saved it, and replaces their unread notice about an older version.
+
+### notification_settings (milestone 8)
+`user_id` PK, `in_app`, `email_digest` (`off`, `daily`, `weekly`), `last_digest_at`. Owner-only.
+
+### Moderation functions (milestone 4)
+`review_submission`, `set_app_rights`, `set_app_listing`, `resolve_report`, `review_repository`, `request_repository_sync`, `set_user_role` (admin), `link_repository_app`, `set_version_source`, `admin_queue_counts`, plus `submit_repository` and `mark_notifications_read` for users. Each checks the role in the database and writes a `moderation.*` audit entry with the notes. Approval never grants rights; setting rights to unverified queues a purge of stored binaries.
 
 ## 2.5 RLS summary
 
@@ -139,13 +148,15 @@ Helper functions live in the non-exposed `app_private` schema: `current_user_rol
 | artifacts | published of visible apps | same, own uploads, staff all | none (API via service role) | staff | admin |
 | security_scans | of visible artifacts | same, staff all | worker | none | none |
 | repositories | active | active, own, staff all | authenticated (as pending, own) | staff | admin |
-| repository_apps | of active repos, matched to visible apps | same, staff all | worker | staff | staff |
+| repository_apps | of active repos (no download links) | same, staff all | worker | worker (not version_source); staff via functions | staff |
 | submissions | none | own, staff all | own | own (limited), staff | none |
 | app_categories | of visible apps | same | staff | staff | staff |
 | favorites | none | own | own | none | own |
 | reports | none | own, staff all | own | staff | none |
 | ingestion_jobs | none | staff | via `enqueue_job` (staff) | worker | none |
 | audit_logs | none | admin | definer functions | blocked | blocked |
+| notifications | none | own | trigger only | own `read_at` | own |
+| notification_settings | none | own | own | own | none |
 
 ## 2.6 Distribution gate
 

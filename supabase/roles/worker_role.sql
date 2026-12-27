@@ -19,7 +19,7 @@ grant usage on schema public, extensions to ios_worker;
 grant select, update on public.ingestion_jobs to ios_worker;
 grant insert on public.ingestion_jobs to ios_worker;
 grant select (id, name, slug, source_url, format, status, etag, sync_interval_minutes, last_synced_at,
-  last_attempt_at, consecutive_failures) on public.repositories to ios_worker;
+  last_attempt_at, last_sync_stats, consecutive_failures) on public.repositories to ios_worker;
 grant update (etag, last_synced_at, last_attempt_at, last_sync_status, last_error, last_sync_stats,
   consecutive_failures, status) on public.repositories to ios_worker;
 revoke insert, update on public.repository_apps from ios_worker;

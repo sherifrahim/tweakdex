@@ -14,11 +14,13 @@ None of it needs a paid Apple Developer account.
 | 7 | Cloudflare R2 buckets `quarantine`, `artifacts`, `media` | worker, web | Cloudflare dashboard > R2 | Uploads and distribution |
 | 8 | R2 account ID, access key ID and secret (one token for web, one for worker) | web, worker | R2 > Manage API tokens | Uploads and distribution |
 | 9 | Public media domain for the `media` bucket | web (`NEXT_PUBLIC_MEDIA_ORIGIN`) | R2 bucket > Custom domain | Icons and screenshots |
-| 10 | VirusTotal API key or a ClamAV host | worker | virustotal.com (paid plan for commercial use) or self-hosted ClamAV | Malware scanning (M6) |
+| 10 | ClamAV host (`CLAMAV_HOST`) and/or VirusTotal API key | worker | self-hosted clamd, or virustotal.com (hash lookups only; paid plan for commercial use) | Malware scanning. Without one, scan jobs fail with `no_scanner` and nothing is ever marked clean |
 | 11 | Hosting: Vercel project (web) and Fly.io or Railway (worker) | | provider dashboards | Deployment |
 | 12 | Domain name and DNS | | registrar, Cloudflare | Production |
 | 13 | Takedown contact address | `web/src/config/site.ts` | your mailbox | Launch (currently a placeholder) |
-| 14 | First admin account | database | sign in once, then run the SQL in `05-infrastructure-deployment.md` 5.3 step 4 | Moderation |
+| 14 | First admin account | database | sign in once, then run the SQL in `05-infrastructure-deployment.md` 5.3 step 4 | Moderation (the /admin area) |
+| 15 | Mail provider for digests (can reuse item 6) | worker | Resend, Postmark or similar API key | Email digests (M8). Preference is stored now; sending is not built |
+| 16 | VAPID key pair and contact address | web | generate with `npx web-push generate-vapid-keys` | Web push on iPhone home-screen web apps (M8, not built) |
 
 ## Decisions that are yours
 

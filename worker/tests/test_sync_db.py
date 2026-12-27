@@ -109,6 +109,15 @@ def test_listings_dropped_from_the_source_are_counted(admin_conn, worker_conn):
     sync_repository(worker_conn, job_for(repo), fetcher=FakeFetcher(ok(source(app("org.a.one"), app("org.a.two")))))
     stats = sync_repository(worker_conn, job_for(repo), fetcher=FakeFetcher(ok(source(app("org.a.one")))))
     assert stats["no_longer_listed"] == 1
+    sync_repository(worker_conn, job_for(repo), fetcher=FakeFetcher(FetchResult(304, "https://x")))
+    rows = admin_conn.execute(
+        "select ra.external_bundle_id, ra.last_seen_at < (r.last_sync_stats ->> 'listed_at')::timestamptz as stale, "
+        "r.last_sync_stats ->> 'not_modified' as nm "
+        "from public.repository_apps ra join public.repositories r on r.id = ra.repository_id "
+        "where r.id = %s order by 1", (repo,)).fetchall()
+    # A 304 keeps the listing time, so only the dropped app reads as no longer listed.
+    assert [(r["external_bundle_id"], r["stale"]) for r in rows] == [("org.a.one", False), ("org.a.two", True)]
+    assert rows[0]["nm"] == "true"
 
 
 def test_failures_back_off_and_mark_the_repository_failing(admin_conn, worker_conn):

@@ -13,7 +13,7 @@ Formerly the working name IOS-cracks. See `docs/01-system-architecture.md` 1.5 f
 | `docs/` | Architecture, database, API, security, infrastructure, milestones, credentials |
 | `web/` | Next.js 16 App Router, strict TypeScript, Tailwind v4, owned shadcn-style UI |
 | `supabase/` | Migrations, RLS, seed, worker role, SQL test suite |
-| `worker/` | Python worker: static IPA inspection (repository crawler to come) |
+| `worker/` | Python worker: job queue, repository crawler, static IPA inspection, scanner adapters |
 
 ## State
 
@@ -22,8 +22,12 @@ Formerly the working name IOS-cracks. See `docs/01-system-architecture.md` 1.5 f
 | M1 Architecture and design system | Done |
 | M2 Database and auth | Done, needs a Supabase project to run live |
 | M3 Catalogue | Search, app pages, version history, categories, library and API built. Version pagination pending |
-| M6 IPA intelligence | Static parser and policy built and tested. Job loop, R2 and scanners pending |
-| M4, M5, M7, M8, M9 | Not started |
+| M4 Admin and moderation | Done: staff area, community submissions and reports, audited moderation functions |
+| M5 Repository ingestion | Done: AltStore crawler with SSRF guard, ETags, backoff and version sources. Needs the worker deployed |
+| M6 IPA intelligence | Done: static inspection, signing metadata, policy, inspect/scan/purge jobs. Scanners off until configured |
+| M7 Secure distribution | Not started. Needs R2 credentials and your go-ahead (see `docs/07`) |
+| M8 Libraries and notifications | Done for in-app. Email digests and web push need a mail provider and VAPID keys |
+| M9 iOS companion | Not started |
 
 Nothing in the UI is sample data. Without Supabase configured, pages say so.
 
@@ -43,8 +47,9 @@ npm test && npm run typecheck && npm run lint && npm run build
 # Worker
 cd worker
 python3 -m pip install -e '.[dev]'
-python3 -m pytest
+TWEAKDEX_TEST_PG=postgresql://postgres:postgres@localhost:5432/postgres python3 -m pytest
 tweakdex-inspect path/to/app.ipa
+tweakdex-worker check-source https://example.org/apps.json
 ```
 
 With the Supabase CLI: `supabase start`, then `supabase db reset` applies migrations and seed.

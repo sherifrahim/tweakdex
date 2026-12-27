@@ -42,7 +42,8 @@ export default async function RepositoryPage({ params }: Props) {
             </p>
             <List empty={repo.last_synced_at ? "The source lists no valid apps." : "Not synced yet."}>
               {listings.map((l) => {
-                const stale = repo.last_synced_at && new Date(l.last_seen_at) < new Date(repo.last_synced_at);
+                const listedAt = typeof stats.listed_at === "string" ? stats.listed_at : null;
+                const stale = listedAt !== null && new Date(l.last_seen_at) < new Date(listedAt);
                 return (
                   <div key={l.id} className="space-y-2 px-4 py-3">
                     <div className="flex items-start justify-between gap-3">
@@ -104,7 +105,7 @@ export default async function RepositoryPage({ params }: Props) {
               ["Interval", `${repo.sync_interval_minutes} min`],
               ["Failures in a row", String(repo.consecutive_failures)],
               ...(Object.keys(stats).length
-                ? ([["Last result", Object.entries(stats).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(", ")]] as [string, string][])
+                ? ([["Last result", Object.entries(stats).filter(([k]) => k !== "listed_at").map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(", ")]] as [string, string][])
                 : []),
             ]}
           />

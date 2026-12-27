@@ -24,7 +24,7 @@
 
 ## 3.3 Endpoints
 
-Status column: Built = implemented in this foundation. Planned = designed, later milestone.
+Status column: Built = implemented. Planned = designed, later milestone.
 
 ### Catalogue (public)
 
@@ -34,8 +34,8 @@ Status column: Built = implemented in this foundation. Planned = designed, later
 | GET | `/api/v1/apps/{slug}` | App profile with categories, versions and published artifacts' public metadata | Built |
 | GET | `/api/v1/categories` | All categories with app counts | Built |
 | GET | `/api/v1/apps/{slug}/versions` | Version history, paginated | Planned (M3) |
-| GET | `/api/v1/repositories` | Active repositories | Planned (M5) |
-| GET | `/api/v1/repositories/{slug}` | Repository detail with its apps | Planned (M5) |
+| GET | `/api/v1/repositories` | Active repositories | Built |
+| GET | `/api/v1/repositories/{slug}` | Repository detail with its apps | Built |
 
 ### Personal library (authenticated)
 
@@ -46,17 +46,21 @@ Status column: Built = implemented in this foundation. Planned = designed, later
 | GET | `/api/v1/me/favorites` | Library | Built |
 | PUT | `/api/v1/me/favorites/{appId}` | Add (idempotent) | Built |
 | DELETE | `/api/v1/me/favorites/{appId}` | Remove (idempotent) | Built |
-| GET | `/api/v1/me/notifications` | Version updates for library apps | Planned (M8) |
+| GET | `/api/v1/me/notifications` | Version updates for library apps. Query: `before`, `unread`, `limit` | Built |
+| POST | `/api/v1/me/notifications/read` | Mark the given ids, or all, as read | Built |
+| GET | `/api/v1/me/notification-settings` | In-app on or off, email digest preference | Built |
+| PUT | `/api/v1/me/notification-settings` | Update them | Built |
 
 ### Community (authenticated)
 
 | Method | Path | Purpose | Status |
 | --- | --- | --- | --- |
-| POST | `/api/v1/submissions` | Create submission with claimed rights and evidence | Planned (M4) |
-| GET | `/api/v1/submissions` | Own submissions | Planned (M4) |
-| POST | `/api/v1/uploads` | Request presigned PUT for an IPA (declares sha256, size) | Planned (M6) |
-| POST | `/api/v1/uploads/{id}/complete` | Confirm upload, enqueue inspection | Planned (M6) |
-| POST | `/api/v1/reports` | Report an app or artifact | Planned (M4) |
+| POST | `/api/v1/submissions` | Create submission with claimed rights and evidence | Built |
+| GET | `/api/v1/submissions` | Own submissions | Built |
+| DELETE | `/api/v1/submissions/{id}` | Withdraw an own submission not yet in review | Built |
+| POST | `/api/v1/uploads` | Request presigned PUT for an IPA (declares sha256, size) | Planned (M7) |
+| POST | `/api/v1/uploads/{id}/complete` | Confirm upload, enqueue inspection | Planned (M7) |
+| POST | `/api/v1/reports` | Report an app or artifact | Built |
 
 ### Distribution
 
@@ -68,13 +72,16 @@ Status column: Built = implemented in this foundation. Planned = designed, later
 
 | Method | Path | Purpose | Status |
 | --- | --- | --- | --- |
-| GET | `/api/v1/admin/queue` | Pending submissions, flagged artifacts, open reports | Planned (M4) |
-| POST | `/api/v1/admin/submissions/{id}/decision` | Approve or reject with notes | Planned (M4) |
-| POST | `/api/v1/admin/apps/{id}/rights` | Set and verify rights status with evidence | Planned (M4) |
+| GET | `/api/v1/admin/queue` | Pending submissions, flagged artifacts, open reports | Built |
+| POST | `/api/v1/admin/submissions/{id}/decision` | Approve or reject with notes | Built |
+| POST | `/api/v1/admin/apps/{id}/rights` | Set and verify rights status with evidence | Built |
+| POST | `/api/v1/admin/apps/{id}/listing` | Listing status (pending, approved, rejected, removed) and featuring | Built |
+| POST | `/api/v1/admin/reports/{id}` | Triage, resolve or dismiss with notes | Built |
+| POST | `/api/v1/admin/repositories/{id}/review` | Approve, pause or reject a repository | Built |
 | POST | `/api/v1/admin/artifacts/{id}/publish` | Publish after gate preconditions | Planned (M7) |
-| POST | `/api/v1/admin/repositories/{id}/sync` | Enqueue a sync now | Planned (M5) |
-| PATCH | `/api/v1/admin/users/{id}/role` | Change role (admin only) | Planned (M4) |
-| GET | `/api/v1/admin/audit` | Audit log (admin only) | Planned (M4) |
+| POST | `/api/v1/admin/repositories/{id}/sync` | Enqueue a sync now | Built |
+| PATCH | `/api/v1/admin/users/{id}/role` | Change role (admin only) | Built |
+| GET | `/api/v1/admin/audit` | Audit log (admin only) | Built |
 
 ### Health
 
@@ -103,6 +110,10 @@ returning *;
 
 - Failure sets `status = 'queued'` with exponential backoff in `run_after` until `max_attempts`, then `failed`.
 - A janitor step re-queues `running` jobs whose `locked_at` is older than the job timeout (crashed worker).
+
+Staff errors raised by the moderation functions carry hint `tweakdex`; their messages are written for people and are passed through. All other database errors are mapped to generic messages.
+
+The web UI uses server actions for the same commands (`web/src/app/admin/actions.ts`). Each action checks the role again, and Postgres checks it a third time.
 
 ## 3.5 Rate limiting
 

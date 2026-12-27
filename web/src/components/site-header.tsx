@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Library, LogIn, Shield } from "lucide-react";
+import { Bell, Library, LogIn, Shield } from "lucide-react";
 import { site } from "@/config/site";
 
-export function SiteHeader({ signedIn, isStaff = false }: { signedIn: boolean; isStaff?: boolean }) {
+export function SiteHeader({ signedIn, isStaff = false, unread = 0 }: { signedIn: boolean; isStaff?: boolean; unread?: number }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
       <div className="safe-x mx-auto flex h-14 max-w-6xl items-center gap-6">
@@ -34,6 +34,20 @@ export function SiteHeader({ signedIn, isStaff = false }: { signedIn: boolean; i
           {isStaff ? (
             <Link href="/admin" className="inline-flex size-9 items-center justify-center rounded-full border text-muted hover:bg-surface-raised hover:text-foreground" aria-label="Staff area">
               <Shield className="size-4" aria-hidden />
+            </Link>
+          ) : null}
+          {signedIn ? (
+            <Link
+              href="/notifications"
+              className="relative inline-flex size-9 items-center justify-center rounded-full border text-muted hover:bg-surface-raised hover:text-foreground"
+              aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+            >
+              <Bell className="size-4" aria-hidden />
+              {unread > 0 ? (
+                <span className="absolute -top-1 -right-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-accent-foreground tabular-nums">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              ) : null}
             </Link>
           ) : null}
           {signedIn ? (

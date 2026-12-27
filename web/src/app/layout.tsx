@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MobileTabBar, SiteHeader } from "@/components/site-header";
 import { site } from "@/config/site";
 import { getCurrentUser, getViewerRole, roleAtLeast } from "@/lib/auth";
+import { unreadNotificationCount } from "@/lib/library/queries";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
 
@@ -28,15 +29,16 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { user } = await getCurrentUser();
-  const role = user ? await getViewerRole() : null;
+  const { supabase, user } = await getCurrentUser();
+  const [role, unread] =
+    user && supabase ? await Promise.all([getViewerRole(), unreadNotificationCount(supabase, user.id)]) : [null, 0];
   return (
     <html lang="en">
       <body className="glow">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground">
           Skip to content
         </a>
-        <SiteHeader signedIn={Boolean(user)} isStaff={roleAtLeast(role, "moderator")} />
+        <SiteHeader signedIn={Boolean(user)} isStaff={roleAtLeast(role, "moderator")} unread={unread} />
         <main id="main" className="safe-x mx-auto max-w-6xl pt-6 pb-28 sm:pb-16">
           {children}
         </main>

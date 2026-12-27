@@ -212,6 +212,7 @@ export type NotificationSettingsRow = {
   user_id: string;
   in_app: boolean;
   email_digest: "off" | "daily" | "weekly";
+  last_digest_at?: string | null;
   updated_at: string;
 };
 

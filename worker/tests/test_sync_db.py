@@ -179,3 +179,20 @@ def test_scheduler_and_runner_end_to_end(admin_conn, worker_conn):
     # Synced just now, so it is not due again.
     assert admin_conn.execute("select count(*) as n from public.ingestion_jobs where repository_id = %s and status = 'queued'",
                               (repo,)).fetchone()["n"] == 0
+
+
+def test_imported_versions_notify_people_who_saved_the_app(admin_conn, worker_conn):
+    alice = "00000000-0000-0000-0000-0000000000a3"
+    admin_conn.execute("insert into public.favorites (user_id, app_id) values (%s, %s) on conflict do nothing", (alice, NOTES_APP))
+    admin_conn.execute("update public.repository_apps set version_source = false where app_id = %s", (NOTES_APP,))
+    repo = make_repo(admin_conn)
+    sync_repository(worker_conn, job_for(repo), fetcher=FakeFetcher(ok(source(app("org.openlabs.notes", versions=1)))))
+    admin_conn.execute("update public.repository_apps set version_source = true where repository_id = %s", (repo,))
+    newer = app("org.openlabs.notes", versions=1)
+    newer["versions"][0].update(version="9.0.0", buildVersion="900", date="2027-01-01T00:00:00Z")
+    sync_repository(worker_conn, job_for(repo), fetcher=FakeFetcher(ok(source(newer))))
+    notes = admin_conn.execute(
+        "select v.version from public.notifications n join public.app_versions v on v.id = n.app_version_id "
+        "where n.user_id = %s and n.app_id = %s and n.read_at is null", (alice, NOTES_APP)).fetchall()
+    assert [n["version"] for n in notes] == ["9.0.0"]
+    admin_conn.execute("update public.repository_apps set version_source = false where repository_id = %s", (repo,))

@@ -1,14 +1,24 @@
 import "server-only";
 import { createSupabaseServerClient, type ServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types/database";
+import { allowedEmailsFromEnv, isEmailAllowed } from "@/lib/access";
 import { roleAtLeast } from "@/lib/auth";
 import { ApiError } from "./respond";
 
 export type AuthContext = { supabase: ServerSupabase; userId: string; role: UserRole };
 
+/**
+ * Every API route starts here. Besides the client, it enforces the private-site wall server-side:
+ * only a signed-in account in ALLOWED_EMAILS gets through, whatever the proxy did.
+ */
 export async function requireSupabase(): Promise<ServerSupabase> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new ApiError("not_configured", "The catalogue database is not connected yet.");
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) throw new ApiError("unauthenticated", "Sign in to continue.");
+  if (!isEmailAllowed(data.user.email, allowedEmailsFromEnv())) {
+    throw new ApiError("forbidden", "This account does not have access.");
+  }
   return supabase;
 }
 

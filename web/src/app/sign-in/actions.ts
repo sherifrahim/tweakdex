@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { allowedEmailsFromEnv, isEmailAllowed } from "@/lib/access";
 import { publicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeNextPath, signInSchema } from "@/lib/validation/account";
@@ -20,6 +21,10 @@ export async function sendMagicLink(_prev: SignInState, formData: FormData): Pro
   });
   if (!parsed.success) return { status: "error", message: "Enter a valid email address." };
 
+  const sent: SignInState = { status: "sent", message: "If this address has access, a sign-in link is on its way." };
+  // Private site: only allowlisted addresses get a link (and so an account). Same reply either way.
+  if (!isEmailAllowed(parsed.data.email, allowedEmailsFromEnv())) return sent;
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { status: "error", message: "Sign-in is not available until the database is connected." };
 
@@ -29,7 +34,7 @@ export async function sendMagicLink(_prev: SignInState, formData: FormData): Pro
   });
   // Same message whether or not the address exists, so the form cannot be used to probe accounts.
   if (error && error.status !== 400) return { status: "error", message: "We could not send the link. Try again shortly." };
-  return { status: "sent", message: "Check your inbox for a sign-in link." };
+  return sent;
 }
 
 export async function signInWithGitHub(formData: FormData): Promise<void> {

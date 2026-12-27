@@ -1,13 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
+import type { User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/env";
 import type { Database } from "@/types/database";
 
-/** Refreshes the Supabase session cookie. Runs in proxy.ts on every page navigation. */
-export async function refreshSession(request: NextRequest, requestHeaders: Headers): Promise<NextResponse> {
+export type RefreshedSession = {
+  /** The pass-through response, carrying any refreshed session cookies. */
+  response: () => NextResponse;
+  user: User | null;
+  /** Clears the session cookies on the pass-through response. */
+  signOut: () => Promise<void>;
+};
+
+/** Refreshes the Supabase session cookie and returns the validated user. Runs in proxy.ts on every request. */
+export async function refreshSession(request: NextRequest, requestHeaders: Headers): Promise<RefreshedSession> {
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   const config = supabaseConfig();
-  if (!config) return response;
+  if (!config) return { response: () => response, user: null, signOut: async () => {} };
 
   const supabase = createServerClient<Database>(config.url, config.anonKey, {
     cookies: {
@@ -23,6 +32,12 @@ export async function refreshSession(request: NextRequest, requestHeaders: Heade
   });
 
   // Validates the JWT with Supabase Auth and refreshes it when expired.
-  await supabase.auth.getUser();
-  return response;
+  const { data } = await supabase.auth.getUser();
+  return {
+    response: () => response,
+    user: data.user ?? null,
+    signOut: async () => {
+      await supabase.auth.signOut({ scope: "local" });
+    },
+  };
 }

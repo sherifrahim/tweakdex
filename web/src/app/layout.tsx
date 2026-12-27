@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MobileTabBar, SiteHeader } from "@/components/site-header";
 import { site } from "@/config/site";
+import { isPublicPath, WALL_PATH_HEADER } from "@/lib/access";
 import { getCurrentUser, getViewerRole, roleAtLeast } from "@/lib/auth";
 import { unreadNotificationCount } from "@/lib/library/queries";
 import { publicEnv } from "@/lib/env";
@@ -30,6 +33,13 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { supabase, user } = await getCurrentUser();
+  // Server-side half of the private-site wall. getCurrentUser already treats accounts outside
+  // ALLOWED_EMAILS as signed out. The path comes from proxy.ts; without it, fail closed.
+  const path = (await headers()).get(WALL_PATH_HEADER);
+  const locked = !user && (path === null || !isPublicPath(path));
+  if (locked && path !== null) {
+    redirect((path === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(path)}`) as never);
+  }
   const [role, unread] =
     user && supabase ? await Promise.all([getViewerRole(), unreadNotificationCount(supabase, user.id)]) : [null, 0];
   return (
@@ -40,7 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <SiteHeader signedIn={Boolean(user)} isStaff={roleAtLeast(role, "moderator")} unread={unread} />
         <main id="main" className="safe-x mx-auto max-w-6xl pt-6 pb-28 sm:pb-16">
-          {children}
+          {locked ? <p className="pt-8 text-center text-sm text-muted">This site is private.</p> : children}
         </main>
         <footer className="safe-x mx-auto hidden max-w-6xl border-t py-8 text-sm text-subtle sm:block">
           <p>

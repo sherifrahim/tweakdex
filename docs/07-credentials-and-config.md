@@ -21,6 +21,23 @@ None of it needs a paid Apple Developer account.
 | 14 | First admin account | database | sign in once, then run the SQL in `05-infrastructure-deployment.md` 5.3 step 4 | Moderation (the /admin area) |
 | 15 | Mail provider for digests (can reuse item 6) | worker | Resend, Postmark or similar API key | Email digests (M8). Preference is stored now; sending is not built |
 | 16 | VAPID key pair and contact address | web | generate with `npx web-push generate-vapid-keys` | Web push on iPhone home-screen web apps (M8, not built) |
+| 17 | Access list for the private-site wall | web server only (`ALLOWED_EMAILS`, comma-separated, case-insensitive) | your own email address(es), set in the host's environment settings | Seeing anything. Every page and API route needs a signed-in account on this list. Empty or unset means nobody gets in |
+
+## The private-site wall
+
+While Tweakdex is private, `web/src/proxy.ts` sends every request except the sign-in flow
+(`/sign-in`, `/auth/callback`, `/auth/sign-out`), `/access-denied` and build assets through
+`ALLOWED_EMAILS`. Signed-out visitors go to sign-in (API routes answer 401). A signed-in account
+that is not on the list is signed out and sent to `/access-denied` (API routes answer 403).
+The same check runs again on the server: `getCurrentUser` treats such accounts as signed out,
+`requireSupabase` refuses them in every API route, and the root layout renders nothing private
+without an allowed session. The sign-in form only sends links to listed addresses and replies the
+same way for any address, and the auth callback signs out any other account, GitHub included.
+
+To stop accounts being created at all, also turn off new user sign-ups in the Supabase dashboard's
+Authentication settings, after your own account exists.
+The wall hides the website. Catalogue rows that RLS makes public can still be read from the
+Supabase API with the publishable key.
 
 ## Decisions that are yours
 

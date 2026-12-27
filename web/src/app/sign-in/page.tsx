@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { site } from "@/config/site";
 import { safeNextPath } from "@/lib/validation/account";
 import { SignInForm } from "./sign-in-form";
 
@@ -20,7 +21,7 @@ export default async function SignInPage({ searchParams }: Props) {
     <div className="mx-auto max-w-sm space-y-6 pt-8">
       <div>
         <h1 className="font-display text-3xl font-semibold tracking-tight">Sign in</h1>
-        <p className="mt-1 text-sm text-muted">Browsing needs no account. Sign in to keep a library and get update alerts.</p>
+        <p className="mt-1 text-sm text-muted">{site.name} is private for now. Sign in with an approved email address.</p>
       </div>
       {error ? <p className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <SignInForm next={next} />

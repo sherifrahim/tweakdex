@@ -14,7 +14,7 @@ export function NotConfigured() {
   return (
     <EmptyState title="The catalogue database is not connected yet">
       Set <code className="font-mono text-foreground">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-      <code className="font-mono text-foreground">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, then apply the migrations in{" "}
+      <code className="font-mono text-foreground">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>, then apply the migrations in{" "}
       <code className="font-mono text-foreground">supabase/migrations</code>. No sample data is shown in its place.
     </EmptyState>
   );

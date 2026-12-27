@@ -5,8 +5,8 @@ None of it needs a paid Apple Developer account.
 
 | # | What | Used by | Where to get it | Needed for |
 | --- | --- | --- | --- | --- |
-| 1 | Supabase project URL and anon key | web (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | supabase.com, Project Settings > API | Everything live |
-| 2 | Supabase service-role key | web server only (`SUPABASE_SERVICE_ROLE_KEY`) | same page | Uploads, downloads, job enqueueing (M6, M7) |
+| 1 | Supabase project URL and publishable key | web (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | supabase.com, Project Settings > API Keys | Everything live. Received Dec 27 |
+| 2 | Supabase secret key (sb_secret_...) | web server only (`SUPABASE_SERVICE_ROLE_KEY`) | same page | Uploads, downloads, job enqueueing (M6, M7) |
 | 3 | Worker database password | worker (`DATABASE_URL`) | you choose it, then run `supabase/roles/worker_role.sql` | Worker (M5, M6) |
 | 4 | Supabase Auth settings: site URL and redirect URL `https://<your-domain>/auth/callback` | Supabase dashboard | Authentication > URL Configuration | Sign-in |
 | 5 | GitHub OAuth app client ID and secret | Supabase dashboard | github.com/settings/developers, callback `https://<ref>.supabase.co/auth/v1/callback` | "Continue with GitHub" |

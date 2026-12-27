@@ -2,6 +2,11 @@ import { z } from "zod";
 
 const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url().optional(),
+  // New projects issue sb_publishable_... keys. Legacy projects use an anon JWT. Either works here.
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z
+    .string()
+    .regex(/^(sb_publishable_[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/, "Expected a publishable key or legacy anon key")
+    .optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20).optional(),
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   NEXT_PUBLIC_MEDIA_ORIGIN: z.url().optional(),
@@ -25,6 +30,7 @@ export function parsePublicEnv(source: Record<string, string | undefined>): Publ
   return publicSchema.parse({
     // Listed explicitly so Next.js can inline them into the client bundle.
     NEXT_PUBLIC_SUPABASE_URL: emptyToUndefined(source.NEXT_PUBLIC_SUPABASE_URL),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: emptyToUndefined(source.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: emptyToUndefined(source.NEXT_PUBLIC_SUPABASE_ANON_KEY),
     NEXT_PUBLIC_SITE_URL: emptyToUndefined(source.NEXT_PUBLIC_SITE_URL),
     NEXT_PUBLIC_MEDIA_ORIGIN: emptyToUndefined(source.NEXT_PUBLIC_MEDIA_ORIGIN),
@@ -39,6 +45,7 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
 
 export const publicEnv: PublicEnv = parsePublicEnv({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   NEXT_PUBLIC_MEDIA_ORIGIN: process.env.NEXT_PUBLIC_MEDIA_ORIGIN,
@@ -48,6 +55,7 @@ export type SupabasePublicConfig = { url: string; anonKey: string };
 
 /** Returns the Supabase config, or null when the project has not been connected yet. */
 export function supabaseConfig(env: PublicEnv = publicEnv): SupabasePublicConfig | null {
-  if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
-  return { url: env.NEXT_PUBLIC_SUPABASE_URL, anonKey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY };
+  const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!env.NEXT_PUBLIC_SUPABASE_URL || !key) return null;
+  return { url: env.NEXT_PUBLIC_SUPABASE_URL, anonKey: key };
 }

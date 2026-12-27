@@ -1,10 +1,15 @@
 -- Minimal stand-in for the parts of Supabase that the migrations depend on.
 -- Used only for running tests on plain Postgres. Never apply this to a Supabase project.
 
-create role anon nologin noinherit;
-create role authenticated nologin noinherit;
-create role service_role nologin noinherit bypassrls;
-create role authenticator login noinherit;
+-- Roles are cluster-wide, so several test databases on one server share them.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin noinherit; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin noinherit; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin noinherit bypassrls; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticator') then create role authenticator login noinherit; end if;
+end;
+$$;
 grant anon, authenticated, service_role to authenticator;
 
 create schema auth;

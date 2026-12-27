@@ -1,0 +1,40 @@
+"""Worker settings from environment variables. Secrets are never logged."""
+
+from __future__ import annotations
+
+import os
+import socket
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str
+    worker_id: str
+    poll_seconds: float = 5.0
+    job_timeout_minutes: int = 15
+    schedule_every_seconds: int = 60
+    storage_backend: str = "none"  # none | local (tests and development). R2 arrives with milestone 7.
+    local_storage_root: str | None = None
+    virustotal_api_key: str | None = None
+    clamav_host: str | None = None
+    clamav_port: int = 3310
+
+    @staticmethod
+    def from_env(env: dict[str, str] | None = None) -> Settings:
+        e = os.environ if env is None else env
+        url = e.get("DATABASE_URL", "")
+        if not url:
+            raise SystemExit("DATABASE_URL is not set. See worker/.env.example.")
+        return Settings(
+            database_url=url,
+            worker_id=e.get("WORKER_ID") or f"{socket.gethostname()}-{os.getpid()}",
+            poll_seconds=float(e.get("WORKER_POLL_SECONDS", "5")),
+            job_timeout_minutes=int(e.get("WORKER_JOB_TIMEOUT_MINUTES", "15")),
+            schedule_every_seconds=int(e.get("WORKER_SCHEDULE_SECONDS", "60")),
+            storage_backend=e.get("STORAGE_BACKEND", "none"),
+            local_storage_root=e.get("LOCAL_STORAGE_ROOT") or None,
+            virustotal_api_key=e.get("VIRUSTOTAL_API_KEY") or None,
+            clamav_host=e.get("CLAMAV_HOST") or None,
+            clamav_port=int(e.get("CLAMAV_PORT", "3310")),
+        )

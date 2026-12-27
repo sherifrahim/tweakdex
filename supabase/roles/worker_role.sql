@@ -18,12 +18,22 @@ grant usage on schema public, extensions to ios_worker;
 
 grant select, update on public.ingestion_jobs to ios_worker;
 grant insert on public.ingestion_jobs to ios_worker;
-grant select (id, slug, source_url, format, status, etag, sync_interval_minutes, last_synced_at,
-  consecutive_failures) on public.repositories to ios_worker;
-grant update (etag, last_synced_at, last_sync_status, last_error, consecutive_failures, status)
-  on public.repositories to ios_worker;
-grant select, insert, update on public.repository_apps to ios_worker;
+grant select (id, name, slug, source_url, format, status, etag, sync_interval_minutes, last_synced_at,
+  last_attempt_at, consecutive_failures) on public.repositories to ios_worker;
+grant update (etag, last_synced_at, last_attempt_at, last_sync_status, last_error, last_sync_stats,
+  consecutive_failures, status) on public.repositories to ios_worker;
+revoke insert, update on public.repository_apps from ios_worker;
+grant select on public.repository_apps to ios_worker;
+-- Column lists leave out version_source: only staff decide which listing feeds an app's versions.
+grant insert (repository_id, app_id, external_bundle_id, external_name, external_version, external_download_url,
+  external_payload, last_seen_at) on public.repository_apps to ios_worker;
+grant update (app_id, external_name, external_version, external_download_url, external_payload, last_seen_at)
+  on public.repository_apps to ios_worker;
 grant select (id, bundle_id, rights_status, rights_verified_at, moderation_status) on public.apps to ios_worker;
+-- Version metadata from listings that staff marked as an app's version source (see the policy below).
+grant select (id, app_id, version, build, source_repository_id) on public.app_versions to ios_worker;
+grant insert (app_id, version, build, min_os_version, release_notes, released_at, source_repository_id)
+  on public.app_versions to ios_worker;
 grant select on public.artifacts to ios_worker;
 grant update (status, storage_bucket, storage_key, purged_at, bundle_id, version, build,
   min_os_version, team_id, signing_identity, is_encrypted, entitlements, provisioning,
@@ -42,6 +52,17 @@ create policy repository_apps_worker on public.repository_apps
   for all to ios_worker using (true) with check (true);
 drop policy if exists apps_worker on public.apps;
 create policy apps_worker on public.apps for select to ios_worker using (true);
+drop policy if exists app_versions_worker_select on public.app_versions;
+create policy app_versions_worker_select on public.app_versions for select to ios_worker using (true);
+drop policy if exists app_versions_worker_insert on public.app_versions;
+create policy app_versions_worker_insert on public.app_versions
+  for insert to ios_worker
+  with check (exists (
+    select 1 from public.repository_apps ra
+    where ra.app_id = app_versions.app_id
+      and ra.repository_id = app_versions.source_repository_id
+      and ra.version_source
+  ));
 drop policy if exists artifacts_worker on public.artifacts;
 create policy artifacts_worker on public.artifacts
   for all to ios_worker using (true) with check (status <> 'published');

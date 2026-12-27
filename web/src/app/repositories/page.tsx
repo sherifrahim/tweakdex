@@ -29,7 +29,7 @@ export default async function RepositoriesPage() {
                 <div className="font-semibold tracking-tight">{r.name}</div>
                 {r.description ? <p className="mt-1 line-clamp-2 text-sm text-muted">{r.description}</p> : null}
                 <div className="mt-3 text-xs text-subtle">
-                  {r.app_count} apps · synced {relativeTime(r.last_synced_at)}
+                  {r.app_count} {r.app_count === 1 ? "app" : "apps"} · synced {relativeTime(r.last_synced_at)}
                 </div>
               </Link>
             </li>

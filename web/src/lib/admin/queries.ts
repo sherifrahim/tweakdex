@@ -184,15 +184,16 @@ export type AdminRepositoryItem = RepositoryRow & { owner: PersonRef; app_count:
 export async function listRepositories(supabase: ServerSupabase, limit = 200): Promise<AdminRepositoryItem[]> {
   const { data, error } = await supabase
     .from("repositories")
-    .select("*, owner:profiles!repositories_owner_id_fkey ( id, username, display_name ), repository_apps ( count )")
+    .select("*, owner:profiles!repositories_owner_id_fkey ( id, username, display_name )")
     .order("status", { ascending: true })
     .order("updated_at", { ascending: false })
     .limit(limit);
   check(error);
-  type Raw = RepositoryRow & { owner: PersonRef; repository_apps: { count: number }[] };
-  return ((data ?? []) as unknown as Raw[]).map(({ repository_apps, ...row }) => ({
+  // Listings are counted at sync time; clients cannot aggregate repository_apps under column-level grants.
+  type Raw = RepositoryRow & { owner: PersonRef };
+  return ((data ?? []) as unknown as Raw[]).map((row) => ({
     ...row,
-    app_count: repository_apps[0]?.count ?? 0,
+    app_count: typeof row.last_sync_stats?.apps === "number" ? row.last_sync_stats.apps : 0,
   }));
 }
 

@@ -27,13 +27,17 @@ export type PublicListing = {
 export async function listPublicRepositories(supabase: ServerSupabase): Promise<PublicRepository[]> {
   const { data, error } = await supabase
     .from("repositories")
-    .select("id, slug, name, description, homepage_url, source_url, last_synced_at, repository_apps ( count )")
+    .select("id, slug, name, description, homepage_url, source_url, last_synced_at, last_sync_stats")
     .eq("status", "active")
     .order("name")
     .limit(200);
   if (error) throw fromPostgresError(error);
-  type Raw = Omit<PublicRepository, "app_count"> & { repository_apps: { count: number }[] };
-  return ((data ?? []) as unknown as Raw[]).map(({ repository_apps, ...r }) => ({ ...r, app_count: repository_apps[0]?.count ?? 0 }));
+  // Clients cannot count listings with an aggregate (column-level grants), so the count comes from the last sync.
+  type Raw = Omit<PublicRepository, "app_count"> & { last_sync_stats: { apps?: number } | null };
+  return ((data ?? []) as unknown as Raw[]).map(({ last_sync_stats, ...r }) => ({
+    ...r,
+    app_count: typeof last_sync_stats?.apps === "number" ? last_sync_stats.apps : 0,
+  }));
 }
 
 export async function getPublicRepository(

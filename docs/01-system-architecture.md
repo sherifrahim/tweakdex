@@ -1,6 +1,6 @@
 # 1. System architecture
 
-Working name: IOS-cracks (see "Naming risk" at the end of this file).
+Product name: Tweakdex (renamed from the working name IOS-cracks, see "Naming" at the end of this file).
 
 ## 1.1 Goals and non-goals
 
@@ -129,6 +129,14 @@ R2 is chosen for zero egress fees, which matters for package distribution.
 | Storage | Cloudflare R2 | S3 API, zero egress. |
 | Worker | Python | `zipfile`, `plistlib`, `hashlib` and `struct` cover IPA and Mach-O parsing with the standard library. |
 
-## 1.5 Naming risk
+## 1.5 Naming
 
-The name "IOS-cracks" reads as piracy ("cracked apps"). That is likely to cause concrete problems: hosting and CDN providers (including Cloudflare) acting on abuse reports, payment processors refusing the account, search engines down-ranking, domain registrars suspending, and Apple rejecting the companion app on name alone. The product as specified is the opposite of a crack site. A neutral name before launch is strongly recommended. The codebase keeps the product name in one place (`web/src/config/site.ts`) so a rename is a small change.
+The working name "IOS-cracks" read as piracy ("cracked apps"), which risked action from hosting and CDN providers, payment processors, search engines, registrars and Apple app review. The product is now named Tweakdex.
+
+Rules for the name and any future rename:
+
+- Keep "iOS", "IPA", "crack", "mod" and "sideload" out of the product name. "iOS" is covered by Apple's trademark guidelines, and the others draw the same scrutiny the old name did.
+- "Tweak" is used in the jailbreak community, so the site copy should make the verification and rights model clear from the first screen.
+- Trademark and domain availability for "Tweakdex" have not been checked yet.
+
+The product name lives in one place, `web/src/config/site.ts`.

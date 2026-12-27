@@ -7,7 +7,7 @@ import plistlib
 import struct
 import zipfile
 
-from ioscracks_worker import macho
+from tweakdex_worker import macho
 
 
 def code_signature(identifier: str, team_id: str | None, entitlements: dict | None) -> bytes:

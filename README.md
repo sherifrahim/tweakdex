@@ -1,10 +1,10 @@
-# IOS-cracks
+# Tweakdex
 
 An iOS application discovery, repository and package intelligence platform. Browsing is free.
 Packages are only hosted and distributed when redistribution rights are verified. Everything
 else is listed as metadata only. Uploaded binaries are inspected statically and never executed.
 
-The working name signals piracy, which the product is not. See `docs/01-system-architecture.md` 1.5.
+Formerly the working name IOS-cracks. See `docs/01-system-architecture.md` 1.5 for naming rules.
 
 ## Layout
 
@@ -44,7 +44,7 @@ npm test && npm run typecheck && npm run lint && npm run build
 cd worker
 python3 -m pip install -e '.[dev]'
 python3 -m pytest
-ioscracks-inspect path/to/app.ipa
+tweakdex-inspect path/to/app.ipa
 ```
 
 With the Supabase CLI: `supabase start`, then `supabase db reset` applies migrations and seed.

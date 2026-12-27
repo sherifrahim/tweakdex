@@ -4,10 +4,10 @@ import zipfile
 import pytest
 
 from builders import fat_macho, ipa, mobileprovision, thin_macho
-from ioscracks_worker.errors import InspectionError
-from ioscracks_worker.hashing import sha256_stream
-from ioscracks_worker.ipa import Limits, inspect_ipa
-from ioscracks_worker.policy import evaluate
+from tweakdex_worker.errors import InspectionError
+from tweakdex_worker.hashing import sha256_stream
+from tweakdex_worker.ipa import Limits, inspect_ipa
+from tweakdex_worker.policy import evaluate
 
 
 def inspect(data: bytes, limits: Limits | None = None):

@@ -7,4 +7,4 @@ COPY src ./src
 RUN pip install --no-cache-dir . && rm -rf /root/.cache
 USER worker
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-ENTRYPOINT ["ioscracks-inspect"]
+ENTRYPOINT ["tweakdex-inspect"]

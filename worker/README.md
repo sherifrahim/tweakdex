@@ -10,7 +10,7 @@ Built so far (milestone 6 core):
   code signature (identifier, team ID, entitlements).
 - `policy.py`: hard blocks (encrypted or decrypted App Store binaries) and review findings
   (injection libraries, enterprise profiles, bundle mismatch, private entitlements).
-- `cli.py`: `ioscracks-inspect path/to/app.ipa` prints JSON. Exit 1 when blocked, 2 when malformed.
+- `cli.py`: `tweakdex-inspect path/to/app.ipa` prints JSON. Exit 1 when blocked, 2 when malformed.
 
 Not built yet: the job loop, R2 streaming, malware scan adapters and the repository crawler
 (milestones 5 and 6). Uploaded code is never executed by design.

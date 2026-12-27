@@ -1,5 +1,5 @@
 # Supabase CLI configuration for local development (`supabase start`, `supabase db reset`).
-project_id = "ios-cracks"
+project_id = "tweakdex"
 
 [db]
 major_version = 17

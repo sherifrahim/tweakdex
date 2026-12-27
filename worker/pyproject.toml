@@ -1,5 +1,5 @@
 [project]
-name = "ioscracks-worker"
+name = "tweakdex-worker"
 version = "0.1.0"
 description = "Repository ingestion and static IPA inspection worker. Never executes uploaded code."
 requires-python = ">=3.12"
@@ -12,7 +12,7 @@ dependencies = [
 dev = ["pytest>=8"]
 
 [project.scripts]
-ioscracks-inspect = "ioscracks_worker.cli:main"
+tweakdex-inspect = "tweakdex_worker.cli:main"
 
 [build-system]
 requires = ["setuptools>=69"]

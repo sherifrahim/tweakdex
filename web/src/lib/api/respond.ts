@@ -51,16 +51,36 @@ export function validationError(error: z.ZodError) {
   );
 }
 
-/** Maps Postgres errors raised by RLS, constraints and our triggers to API errors without leaking details. */
-export function fromPostgresError(error: { code?: string; hint?: string | null }): ApiError {
+const authoredCodes: Partial<Record<string, ApiErrorCode>> = {
+  "42501": "forbidden",
+  "23505": "conflict",
+  "22023": "validation_failed",
+  "55000": "conflict",
+  P0002: "not_found",
+};
+
+/**
+ * Maps Postgres errors raised by RLS, constraints and our triggers to API errors without leaking details.
+ * Errors that our own SQL functions raise carry hint 'tweakdex'. Their messages are written for people,
+ * so they are passed through (capitalised) instead of being replaced with a generic one.
+ */
+export function fromPostgresError(error: { code?: string; hint?: string | null; message?: string }): ApiError {
   if (error.hint === "rate_limited") return new ApiError("rate_limited", "Too many requests. Try again later.");
+  const authored = error.hint === "tweakdex" && error.code ? authoredCodes[error.code] : undefined;
+  if (authored && error.message) {
+    const text = error.message.slice(0, 300);
+    return new ApiError(authored, text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? "" : "."));
+  }
   switch (error.code) {
     case "42501":
       return new ApiError("forbidden", "You do not have permission to do that.");
     case "23505":
       return new ApiError("conflict", "That already exists.");
+    case "P0002":
+      return new ApiError("not_found", "Not found.");
     case "23514":
     case "22P02":
+    case "22023":
       return new ApiError("validation_failed", "The request is not valid.");
     case "23503":
       return new ApiError("not_found", "A referenced item does not exist.");

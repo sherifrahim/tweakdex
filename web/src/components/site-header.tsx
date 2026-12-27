@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Library, LogIn } from "lucide-react";
+import { Library, LogIn, Shield } from "lucide-react";
 import { site } from "@/config/site";
 
-export function SiteHeader({ signedIn }: { signedIn: boolean }) {
+export function SiteHeader({ signedIn, isStaff = false }: { signedIn: boolean; isStaff?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
       <div className="safe-x mx-auto flex h-14 max-w-6xl items-center gap-6">
@@ -24,8 +24,18 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <Link href="/about" className="hover:text-foreground">
             How we verify
           </Link>
+          {signedIn ? (
+            <Link href="/submit" className="hover:text-foreground">
+              Submit
+            </Link>
+          ) : null}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          {isStaff ? (
+            <Link href="/admin" className="inline-flex size-9 items-center justify-center rounded-full border text-muted hover:bg-surface-raised hover:text-foreground" aria-label="Staff area">
+              <Shield className="size-4" aria-hidden />
+            </Link>
+          ) : null}
           {signedIn ? (
             <Link href="/library" className="inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm hover:bg-surface-raised">
               <Library className="size-4" aria-hidden /> Library

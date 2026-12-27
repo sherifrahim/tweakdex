@@ -8,6 +8,13 @@ export type ModerationStatus = "pending" | "approved" | "rejected" | "removed";
 export type ArtifactStatus =
   | "quarantined" | "inspecting" | "scanning" | "ready" | "flagged" | "rejected" | "published" | "withdrawn";
 export type ScanVerdict = "pending" | "clean" | "suspicious" | "malicious" | "error";
+export type RepositoryStatus = "pending" | "active" | "paused" | "failing" | "rejected";
+export type SubmissionKind = "new_app" | "new_version" | "repository";
+export type SubmissionStatus = "draft" | "submitted" | "in_review" | "approved" | "rejected" | "withdrawn";
+export type ReportReason = "copyright" | "malware" | "broken" | "misleading" | "other";
+export type ReportStatus = "open" | "triaged" | "resolved" | "dismissed";
+export type JobType = "repository_sync" | "artifact_inspect" | "artifact_scan" | "artifact_purge";
+export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 type Row<T> = { Row: T; Insert: Partial<T>; Update: Partial<T>; Relationships: [] };
 
@@ -41,9 +48,12 @@ export type AppRow = {
   license_spdx: string | null;
   icon_url: string | null;
   rights_status: RightsStatus;
+  rights_evidence: string | null;
+  rights_verified_by: string | null;
   rights_verified_at: string | null;
   moderation_status: ModerationStatus;
   is_featured: boolean;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -56,6 +66,7 @@ export type AppVersionRow = {
   min_os_version: string | null;
   release_notes: string | null;
   released_at: string | null;
+  source_repository_id: string | null;
   created_at: string;
 };
 
@@ -88,6 +99,133 @@ export type SecurityScanRow = {
   scanned_at: string | null;
 };
 
+export type RepositoryRow = {
+  id: string;
+  name: string;
+  slug: string;
+  source_url: string;
+  format: "altstore";
+  description: string | null;
+  homepage_url: string | null;
+  status: RepositoryStatus;
+  owner_id: string | null;
+  sync_interval_minutes: number;
+  etag: string | null;
+  last_synced_at: string | null;
+  last_sync_status: "ok" | "not_modified" | "error" | null;
+  last_error: string | null;
+  last_sync_stats: Record<string, unknown> | null;
+  consecutive_failures: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type RepositoryAppRow = {
+  id: string;
+  repository_id: string;
+  app_id: string | null;
+  external_bundle_id: string;
+  external_name: string;
+  external_version: string | null;
+  external_payload: Record<string, unknown> | null;
+  version_source: boolean;
+  first_seen_at: string;
+  last_seen_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SubmissionRow = {
+  id: string;
+  submitter_id: string;
+  kind: SubmissionKind;
+  status: SubmissionStatus;
+  app_id: string | null;
+  artifact_id: string | null;
+  repository_id: string | null;
+  payload: Record<string, unknown>;
+  claimed_rights_status: RightsStatus;
+  rights_evidence: string | null;
+  reviewer_id: string | null;
+  review_notes: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ReportRow = {
+  id: string;
+  reporter_id: string | null;
+  app_id: string | null;
+  artifact_id: string | null;
+  reason: ReportReason;
+  details: string;
+  status: ReportStatus;
+  handled_by: string | null;
+  handled_at: string | null;
+  resolution_notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type IngestionJobRow = {
+  id: string;
+  type: JobType;
+  status: JobStatus;
+  repository_id: string | null;
+  artifact_id: string | null;
+  payload: Record<string, unknown>;
+  priority: number;
+  attempts: number;
+  max_attempts: number;
+  run_after: string;
+  locked_at: string | null;
+  locked_by: string | null;
+  last_error: string | null;
+  finished_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AuditLogRow = {
+  id: number;
+  actor_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type NotificationRow = {
+  id: string;
+  user_id: string;
+  kind: "new_version";
+  app_id: string;
+  app_version_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type NotificationSettingsRow = {
+  user_id: string;
+  in_app: boolean;
+  email_digest: "off" | "daily" | "weekly";
+  updated_at: string;
+};
+
+export type QueueCounts = {
+  submissions: number;
+  reports: number;
+  repositories_pending: number;
+  repositories_failing: number;
+  artifacts_flagged: number;
+  apps_pending: number;
+  apps_unverified: number;
+  jobs_failed: number;
+};
+
 export type FavoriteRow = { user_id: string; app_id: string; created_at: string };
 export type AppCategoryRow = { app_id: string; category_id: string };
 
@@ -115,6 +253,14 @@ export type Database = {
       security_scans: Row<SecurityScanRow>;
       favorites: Row<FavoriteRow>;
       app_categories: Row<AppCategoryRow>;
+      repositories: Row<RepositoryRow>;
+      repository_apps: Row<RepositoryAppRow>;
+      submissions: Row<SubmissionRow>;
+      reports: Row<ReportRow>;
+      ingestion_jobs: Row<IngestionJobRow>;
+      audit_logs: Row<AuditLogRow>;
+      notifications: Row<NotificationRow>;
+      notification_settings: Row<NotificationSettingsRow>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -130,6 +276,62 @@ export type Database = {
         Returns: SearchAppsResult[];
       };
       artifact_is_distributable: { Args: { p_artifact_id: string }; Returns: boolean };
+      review_submission: {
+        Args: { p_submission_id: string; p_decision: "start_review" | "approve" | "reject"; p_notes?: string | null };
+        Returns: SubmissionRow;
+      };
+      set_app_rights: {
+        Args: {
+          p_app_id: string;
+          p_rights: RightsStatus;
+          p_evidence: string;
+          p_license_spdx?: string | null;
+          p_source_code_url?: string | null;
+        };
+        Returns: AppRow;
+      };
+      set_app_listing: {
+        Args: { p_app_id: string; p_status: ModerationStatus; p_featured?: boolean | null; p_reason?: string | null };
+        Returns: AppRow;
+      };
+      resolve_report: {
+        Args: { p_report_id: string; p_status: ReportStatus; p_notes?: string | null };
+        Returns: ReportRow;
+      };
+      review_repository: {
+        Args: { p_repository_id: string; p_status: RepositoryStatus; p_reason?: string | null };
+        Returns: RepositoryRow;
+      };
+      request_repository_sync: { Args: { p_repository_id: string }; Returns: string };
+      set_user_role: { Args: { p_user_id: string; p_role: UserRole }; Returns: ProfileRow };
+      admin_queue_counts: { Args: Record<string, never>; Returns: QueueCounts };
+      submit_repository: {
+        Args: {
+          p_name: string;
+          p_source_url: string;
+          p_description?: string | null;
+          p_homepage_url?: string | null;
+          p_notes?: string | null;
+        };
+        Returns: SubmissionRow;
+      };
+      enqueue_job: {
+        Args: {
+          p_type: JobType;
+          p_repository_id?: string | null;
+          p_artifact_id?: string | null;
+          p_payload?: Record<string, unknown>;
+          p_priority?: number;
+        };
+        Returns: string;
+      };
+      set_version_source: { Args: { p_repository_app_id: string; p_enabled: boolean }; Returns: RepositoryAppRow };
+      link_repository_app: { Args: { p_repository_app_id: string; p_app_id: string | null }; Returns: RepositoryAppRow };
+      log_audit_event: {
+        Args: { p_action: string; p_entity_type: string; p_entity_id: string; p_details?: Record<string, unknown> | null };
+        Returns: undefined;
+      };
+      mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
     };
     Enums: {
       user_role: UserRole;
@@ -137,6 +339,13 @@ export type Database = {
       moderation_status: ModerationStatus;
       artifact_status: ArtifactStatus;
       scan_verdict: ScanVerdict;
+      repository_status: RepositoryStatus;
+      submission_kind: SubmissionKind;
+      submission_status: SubmissionStatus;
+      report_reason: ReportReason;
+      report_status: ReportStatus;
+      job_type: JobType;
+      job_status: JobStatus;
     };
     CompositeTypes: Record<string, never>;
   };

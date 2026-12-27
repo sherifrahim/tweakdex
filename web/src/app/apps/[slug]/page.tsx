@@ -6,6 +6,7 @@ import { AppIcon } from "@/components/catalogue/app-icon";
 import { NotConfigured } from "@/components/catalogue/empty-state";
 import { RightsBadge } from "@/components/catalogue/rights-badge";
 import { SaveButton } from "@/components/catalogue/save-button";
+import { ReportForm } from "@/components/community/report-form";
 import { VersionHistory } from "@/components/catalogue/version-history";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/lib/auth";
@@ -121,6 +122,7 @@ export default async function AppPage({ params }: Props) {
             {app.source_code_url ? <OutLink href={app.source_code_url} icon={<Code2 className="size-4" />} label="Source code" /> : null}
             {app.homepage_url ? <OutLink href={app.homepage_url} icon={<Globe className="size-4" />} label="Website" /> : null}
           </div>
+          {signedIn ? <ReportForm appId={app.id} /> : null}
         </aside>
       </div>
     </article>

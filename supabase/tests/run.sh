@@ -41,12 +41,15 @@ psql_run -f "$here/helpers.sql"
 psql_run -f "$here/fixtures.sql"
 
 status=0
+errlog="$(mktemp)"
 for t in "$here"/test_*.sql; do
-  if psql_run -f "$t" >/dev/null; then
+  if psql_run -f "$t" >/dev/null 2>"$errlog"; then
     echo "PASS $(basename "$t")"
   else
     echo "FAIL $(basename "$t")"
+    sed 's/^/    /' "$errlog"
     status=1
   fi
 done
+rm -f "$errlog"
 exit $status

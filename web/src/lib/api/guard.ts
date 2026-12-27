@@ -1,11 +1,10 @@
 import "server-only";
 import { createSupabaseServerClient, type ServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types/database";
+import { roleAtLeast } from "@/lib/auth";
 import { ApiError } from "./respond";
 
 export type AuthContext = { supabase: ServerSupabase; userId: string; role: UserRole };
-
-const rank: Record<UserRole, number> = { user: 0, moderator: 1, admin: 2 };
 
 export async function requireSupabase(): Promise<ServerSupabase> {
   const supabase = await createSupabaseServerClient();
@@ -20,7 +19,7 @@ export async function requireUser(minimum: UserRole = "user"): Promise<AuthConte
   if (error || !data.user) throw new ApiError("unauthenticated", "Sign in to continue.");
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
   const role = (profile?.role ?? "user") as UserRole;
-  if (rank[role] < rank[minimum]) throw new ApiError("forbidden", "You do not have permission to do that.");
+  if (!roleAtLeast(role, minimum)) throw new ApiError("forbidden", "You do not have permission to do that.");
   return { supabase, userId: data.user.id, role };
 }
 

@@ -1,4 +1,5 @@
 import AuthenticationServices
+import BackgroundTasks
 import Foundation
 import SwiftUI
 import TweakdexKit

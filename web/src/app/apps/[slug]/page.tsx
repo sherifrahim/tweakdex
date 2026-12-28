@@ -106,6 +106,14 @@ export default async function AppPage({ params }: Props) {
           <section>
             <h2 className="mb-4 font-display text-xl font-semibold tracking-tight">Version history</h2>
             <VersionHistory versions={app.versions} />
+            {app.versionsNextCursor ? (
+              <Link
+                href={`/apps/${app.slug}/versions?cursor=${app.versionsNextCursor}` as `/apps/${string}`}
+                className="mt-6 inline-flex h-11 items-center rounded-full border px-5 text-sm hover:bg-surface-raised"
+              >
+                Older versions
+              </Link>
+            ) : null}
           </section>
         </div>
 

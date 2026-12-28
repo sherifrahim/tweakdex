@@ -70,6 +70,8 @@ export type AppVersionRow = {
   created_at: string;
 };
 
+export type VersionHistoryRow = Omit<AppVersionRow, "source_repository_id"> & { sort_at: string };
+
 export type ArtifactRow = {
   id: string;
   app_version_id: string | null;
@@ -275,6 +277,10 @@ export type Database = {
           p_offset_id?: string | null;
         };
         Returns: SearchAppsResult[];
+      };
+      app_version_history: {
+        Args: { p_slug: string; p_limit?: number; p_before_at?: string | null; p_before_id?: string | null };
+        Returns: VersionHistoryRow[];
       };
       artifact_is_distributable: { Args: { p_artifact_id: string }; Returns: boolean };
       review_submission: {

@@ -4,5 +4,5 @@ import { listPublicRepositories } from "@/lib/repositories/queries";
 
 export const GET = handle(async () => {
   const supabase = await requireSupabase();
-  return ok(await listPublicRepositories(supabase), undefined, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } });
+  return ok(await listPublicRepositories(supabase), undefined, { headers: { "Cache-Control": "private, max-age=60" } });
 });

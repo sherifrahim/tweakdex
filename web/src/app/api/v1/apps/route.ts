@@ -10,7 +10,7 @@ export const GET = handle(async (request: NextRequest) => {
   const supabase = await requireSupabase();
   try {
     const page = await searchApps(supabase, parsed.data);
-    return ok(page.items, { next_cursor: page.nextCursor }, { headers: { "Cache-Control": "public, max-age=30" } });
+    return ok(page.items, { next_cursor: page.nextCursor }, { headers: { "Cache-Control": "private, max-age=30" } });
   } catch (error) {
     throw fromPostgresError(error as { code?: string });
   }

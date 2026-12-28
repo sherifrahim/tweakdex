@@ -33,7 +33,7 @@ Status column: Built = implemented. Planned = designed, later milestone.
 | GET | `/api/v1/apps` | Search and filter. Query: `q`, `category`, `rights`, `sort` (`relevance`, `updated`, `name`), `cursor`, `limit` (1 to 50) | Built |
 | GET | `/api/v1/apps/{slug}` | App profile with categories, versions and published artifacts' public metadata | Built |
 | GET | `/api/v1/categories` | All categories with app counts | Built |
-| GET | `/api/v1/apps/{slug}/versions` | Version history, paginated | Planned (M3) |
+| GET | `/api/v1/apps/{slug}/versions` | Version history, newest first. Query: `cursor`, `limit` (1 to 50, default 20). Keyset on (release date or record date, id) via `app_version_history()` | Built |
 | GET | `/api/v1/repositories` | Active repositories | Built |
 | GET | `/api/v1/repositories/{slug}` | Repository detail with its apps | Built |
 

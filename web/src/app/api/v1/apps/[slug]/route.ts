@@ -17,5 +17,5 @@ export const GET = handle(async (_request: NextRequest, context: Context) => {
     throw fromPostgresError(error as { code?: string });
   }
   if (!app) throw new ApiError("not_found", "App not found.");
-  return ok(app, undefined, { headers: { "Cache-Control": "public, max-age=30" } });
+  return ok(app, undefined, { headers: { "Cache-Control": "private, max-age=30" } });
 });

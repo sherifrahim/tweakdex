@@ -87,3 +87,30 @@ def test_thousand_app_source_parses_quickly():
     parsed = parse_source(data)
     assert len(parsed.apps) == 1000
     assert time.monotonic() - started < 3
+
+
+@pytest.mark.parametrize(
+    ("raw_version", "raw_build", "version", "build"),
+    [
+        ("Build 813", None, "813", "813"),  # iSH writes its version this way
+        ("build 813", "813", "813", "813"),
+        ("Version 1.2", "40", "1.2", "40"),
+        ("v2.0.1", None, "2.0.1", ""),
+        ("1.4.0", "9", "1.4.0", "9"),
+    ],
+)
+def test_version_word_prefixes_are_normalised(raw_version, raw_build, version, build):
+    entry = {"version": raw_version, "date": "2026-01-01", "downloadURL": "https://dl.example.org/a.ipa"}
+    if raw_build is not None:
+        entry["buildVersion"] = raw_build
+    raw = {"name": "X", "bundleIdentifier": "org.example.x", "versions": [entry]}
+    parsed = parse_source(source(raw))
+    assert [(v.version, v.build) for v in parsed.apps[0].versions] == [(version, build)]
+
+
+@pytest.mark.parametrize("raw_version", ["Build banana", "Release 1 2", "v 1 2"])
+def test_unparseable_versions_are_still_dropped(raw_version):
+    raw = {"name": "X", "bundleIdentifier": "org.example.x",
+           "versions": [{"version": raw_version, "downloadURL": "https://dl.example.org/a.ipa"}]}
+    parsed = parse_source(source(raw))
+    assert all(v.version != raw_version for app_ in parsed.apps for v in app_.versions)

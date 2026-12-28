@@ -23,6 +23,8 @@ VERSION = re.compile(r"^[0-9A-Za-z.\-+]{1,64}$")
 BUILD = re.compile(r"^[0-9A-Za-z.\-+]{0,64}$")
 MIN_OS = re.compile(r"^[0-9]+(\.[0-9]+){0,2}$")
 TINT = re.compile(r"^#?[0-9A-Fa-f]{6}$")
+# Some developer sources write the version with a word in front ("Build 813", "Version 1.2", "v1.2").
+VERSION_PREFIX = re.compile(r"^(?:(build)|version|ver\.?|v)\s*([0-9][0-9A-Za-z.\-+]{0,63})$", re.IGNORECASE)
 
 
 @dataclass
@@ -205,11 +207,17 @@ def _parse_version(raw: Any) -> ParsedVersion | None:
     if not isinstance(raw, dict):
         return None
     version = _text(raw.get("version"), 64)
-    if not version or not VERSION.fullmatch(version):
-        return None
     build = _text(raw.get("buildVersion"), 64) or ""
     if not BUILD.fullmatch(build):
         build = ""
+    prefixed = VERSION_PREFIX.fullmatch(version) if version else None
+    if prefixed:
+        version = prefixed.group(2)
+        # "Build 813" names a build number: keep it as the build too when the source gave none.
+        if prefixed.group(1) and not build:
+            build = version
+    if not version or not VERSION.fullmatch(version):
+        return None
     min_os = _text(raw.get("minOSVersion"), 16)
     size = raw.get("size")
     return ParsedVersion(

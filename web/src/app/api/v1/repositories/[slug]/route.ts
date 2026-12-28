@@ -12,5 +12,5 @@ export const GET = handle(async (_request: NextRequest, context: Context) => {
   const supabase = await requireSupabase();
   const result = await getPublicRepository(supabase, slug.data);
   if (!result) throw new ApiError("not_found", "Repository not found.");
-  return ok(result, undefined, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } });
+  return ok(result, undefined, { headers: { "Cache-Control": "private, max-age=60" } });
 });

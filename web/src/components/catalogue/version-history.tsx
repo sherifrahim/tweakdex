@@ -47,7 +47,8 @@ function ArtifactFacts({ artifact }: { artifact: ArtifactSummary }) {
   );
 }
 
-export function VersionHistory({ versions }: { versions: VersionWithArtifacts[] }) {
+/** firstIsLatest: false on older pages of the history, where the first item is not the newest version. */
+export function VersionHistory({ versions, firstIsLatest = true }: { versions: VersionWithArtifacts[]; firstIsLatest?: boolean }) {
   if (versions.length === 0) {
     return <p className="text-sm text-muted">No versions have been recorded yet.</p>;
   }
@@ -59,7 +60,7 @@ export function VersionHistory({ versions }: { versions: VersionWithArtifacts[] 
             aria-hidden
             className={
               "absolute top-1.5 -left-[29px] size-2.5 rounded-full ring-4 ring-background " +
-              (index === 0 ? "bg-accent" : "bg-subtle")
+              (index === 0 && firstIsLatest ? "bg-accent" : "bg-subtle")
             }
           />
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -69,7 +70,7 @@ export function VersionHistory({ versions }: { versions: VersionWithArtifacts[] 
             </h3>
             <span className="text-sm text-muted">{formatDate(version.released_at ?? version.created_at)}</span>
             {version.min_os_version ? <span className="text-sm text-subtle">iOS {version.min_os_version}+</span> : null}
-            {index === 0 ? <Badge tone="accent">Latest</Badge> : null}
+            {index === 0 && firstIsLatest ? <Badge tone="accent">Latest</Badge> : null}
           </div>
           {version.release_notes ? (
             <p className="mt-2 text-sm whitespace-pre-line text-muted">{version.release_notes}</p>

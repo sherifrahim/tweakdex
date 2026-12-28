@@ -40,6 +40,37 @@ export const catalogueQuerySchema = z
 
 export type CatalogueQuery = z.infer<typeof catalogueQuerySchema>;
 
+/** Opaque version-history cursor: base64url of `${iso timestamp}|${id}` of the last version on the page. */
+export const versionCursorSchema = z
+  .string()
+  .max(200)
+  .transform((value, ctx) => {
+    try {
+      const decoded = Buffer.from(value, "base64url").toString("utf8");
+      const sep = decoded.lastIndexOf("|");
+      if (sep < 1) throw new Error("bad cursor");
+      const at = decoded.slice(0, sep);
+      if (!z.iso.datetime({ offset: true }).safeParse(at).success) throw new Error("bad cursor");
+      return { at, id: uuidSchema.parse(decoded.slice(sep + 1)) };
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Invalid cursor" });
+      return z.NEVER;
+    }
+  });
+
+export function encodeVersionCursor(at: string, id: string): string {
+  return Buffer.from(`${at}|${id}`, "utf8").toString("base64url");
+}
+
+export const versionsQuerySchema = z
+  .object({
+    cursor: z.preprocess(emptyAsUndefined, versionCursorSchema.optional()),
+    limit: z.preprocess(emptyAsUndefined, z.coerce.number().int().min(1).max(50).default(20)),
+  })
+  .strict();
+
+export type VersionsQuery = z.infer<typeof versionsQuerySchema>;
+
 /** Turns URLSearchParams (or Next.js searchParams) into a plain object, keeping the first value per key. */
 export function firstValues(
   input: URLSearchParams | Record<string, string | string[] | undefined>,

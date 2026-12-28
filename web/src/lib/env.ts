@@ -10,6 +10,8 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20).optional(),
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   NEXT_PUBLIC_MEDIA_ORIGIN: z.url().optional(),
+  // Web push: the public half of the VAPID key pair (base64url, 65-byte uncompressed P-256 point).
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().regex(/^[A-Za-z0-9_-]{86,88}$/, "Expected a base64url VAPID public key").optional(),
 });
 
 const serverSchema = z.object({
@@ -38,6 +40,7 @@ export function parsePublicEnv(source: Record<string, string | undefined>): Publ
     NEXT_PUBLIC_SUPABASE_ANON_KEY: emptyToUndefined(source.NEXT_PUBLIC_SUPABASE_ANON_KEY),
     NEXT_PUBLIC_SITE_URL: emptyToUndefined(source.NEXT_PUBLIC_SITE_URL),
     NEXT_PUBLIC_MEDIA_ORIGIN: emptyToUndefined(source.NEXT_PUBLIC_MEDIA_ORIGIN),
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: emptyToUndefined(source.NEXT_PUBLIC_VAPID_PUBLIC_KEY),
   });
 }
 
@@ -53,6 +56,7 @@ export const publicEnv: PublicEnv = parsePublicEnv({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   NEXT_PUBLIC_MEDIA_ORIGIN: process.env.NEXT_PUBLIC_MEDIA_ORIGIN,
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
 });
 
 export type SupabasePublicConfig = { url: string; anonKey: string };

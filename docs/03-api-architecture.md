@@ -50,6 +50,8 @@ Status column: Built = implemented. Planned = designed, later milestone.
 | POST | `/api/v1/me/notifications/read` | Mark the given ids, or all, as read | Built |
 | GET | `/api/v1/me/notification-settings` | In-app on or off, email digest preference | Built |
 | PUT | `/api/v1/me/notification-settings` | Update them | Built |
+| POST | `/api/v1/me/push-subscriptions` | Save this browser's `PushSubscription.toJSON()`. Only major push services are accepted | Built |
+| DELETE | `/api/v1/me/push-subscriptions` | Body `endpoint`. Remove one of the caller's subscriptions | Built |
 
 ### Community (authenticated)
 

@@ -16,7 +16,7 @@ commit as any change that alters these lists.
 | M5 Repository ingestion | AltStore crawler with SSRF guard, ETags, backoff, version sources; "Build 813"-style versions normalised | `test_08`, worker `test_sync_db.py`, `test_altstore.py` |
 | M6 IPA intelligence | Static inspection, signing metadata, encryption detection, policy, inspect, scan and purge jobs | worker `test_ipa.py`, `test_fuzz.py`, `test_artifact_jobs_db.py` |
 | M7 Secure distribution | See section 2. Screens: "Attach package" on `/submit` (`web/src/components/community/package-upload.tsx`, hashes in the browser with `web/src/lib/sha256.ts`), Publish and Take down on `/admin/packages` | `test_11_distribution_flow.sql`, worker `test_promotion_db.py`, `test_storage_s3.py`, web `src/lib/storage/s3.test.ts` |
-| M8 Libraries and notifications | In-app alerts on new versions of saved apps; email digests (`supabase/migrations/20261228000400_email_digests.sql`, `worker/src/tweakdex_worker/digest.py`) | `test_09`, `test_12_email_digests.sql`, worker `test_digest.py` |
+| M8 Libraries and notifications | In-app alerts on new versions of saved apps; email digests (`supabase/migrations/20261228000400_email_digests.sql`, `worker/src/tweakdex_worker/digest.py`); web push (`20261228000500_web_push.sql`, `worker/src/tweakdex_worker/push.py`, `web/public/sw.js`, `web/src/components/library/push-toggle.tsx`, `web/src/app/manifest.ts`). The worker's scheduler sends due digests and pushes each pass | `test_09`, `test_12_email_digests.sql`, `test_13_web_push.sql`, worker `test_digest.py`, `test_push.py` (real RFC 8291 encryption with throwaway keys) |
 | M9 iOS companion | `ios/`: SwiftUI app with PKCE sign-in, catalogue, app pages, library, update alerts, gated downloads. API accepts `Authorization: Bearer` (`web/src/lib/supabase/bearer.ts`, `server.ts`, `session.ts`) | `ios/TweakdexKit/Tests`, CI `ios` job (simulator build), web `bearer.test.ts` |
 
 Seed data on the live project: 9 categories and 5 approved open-source apps (UTM, UTM SE, iSH, iTorrent,
@@ -53,12 +53,10 @@ no malicious or suspicious one.
 
 ## 3. Left to build (no owner input needed)
 
-1. **Web push** for the home-screen web app (M8): service worker, subscription table, VAPID sending.
-   Needs VAPID keys (owner item 9 below) to run, but can be built against generated test keys.
-2. **iOS**: device testing, an app icon, deep links from update notifications to the app page
+1. **iOS**: device testing, an app icon, deep links from update notifications to the app page
    (`userInfo["slug"]` is already set in `ios/Tweakdex/AppModel.swift`).
-3. Lighthouse and the 10k-app search timing for M3 have not been measured.
-4. Advisors: run Supabase's security and performance advisors after the next migrations and fix
+2. Lighthouse and the 10k-app search timing for M3 have not been measured.
+3. Advisors: run Supabase's security and performance advisors after the next migrations and fix
    findings in a new migration.
 
 ## 4. Waits on the owner (Sherif)
@@ -80,7 +78,8 @@ None of these can be done by an agent. Values go into hosting settings, never th
    ever marked clean, so nothing can be published.
 7. SMTP for digests (`SMTP_*`, can be the same provider as item 5).
 8. A takedown contact address in `web/src/config/site.ts`.
-9. VAPID keys for web push, when that is built.
+9. VAPID keys for web push (`NEXT_PUBLIC_VAPID_PUBLIC_KEY` on the web app, `VAPID_PRIVATE_KEY` and
+   `VAPID_SUBJECT` on the worker). On iPhone, push works only after adding the site to the Home Screen.
 10. Any real package upload or publication. Only open-source or rights-verified packages, ever.
 
 ## 5. Live database
@@ -88,7 +87,7 @@ None of these can be done by an agent. Values go into hosting settings, never th
 Supabase project ref `mnkkdliwqudofuqgpykm`. Migrations applied, history matching the file names:
 `20261227000100` to `20261227000700`, `20261228000100_version_history`,
 `20261228000200_distribution_job_type`, `20261228000300_distribution`,
-`20261228000400_email_digests`. The `ios_worker` role does not exist yet (owner item 4). No auth users
+`20261228000400_email_digests`, `20261228000500_web_push`. The `ios_worker` role does not exist yet (owner item 4). No auth users
 exist yet.
 
 ## 6. Merging local work

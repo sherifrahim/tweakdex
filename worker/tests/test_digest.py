@@ -56,12 +56,21 @@ def test_due_digests_are_sent_once(admin_conn, worker_conn):
                        "on conflict do nothing", (alice,))
     admin_conn.execute("insert into public.notification_settings (user_id, email_digest) values (%s, 'daily') "
                        "on conflict (user_id) do update set email_digest = 'daily', last_digest_at = null", (alice,))
-    admin_conn.execute("insert into public.app_versions (app_id, version, build, released_at) "
-                       "values ('00000000-0000-0000-0000-0000000000b1', '9.0.0', '900', now() + interval '1 hour')")
+    version = admin_conn.execute(
+        "insert into public.app_versions (app_id, version, build, released_at) "
+        "values ('00000000-0000-0000-0000-0000000000b1', '9.0.0', '900', now() + interval '1 hour') returning id").fetchone()["id"]
+    try:
+        _digest_once(worker_conn)
+    finally:
+        # The database is shared by the session: leave no newer version behind for other tests.
+        admin_conn.execute("delete from public.app_versions where id = %s", (version,))
+        admin_conn.execute("update public.notification_settings set email_digest = 'off' where user_id = %s", (alice,))
+
+
+def _digest_once(worker_conn):
     # Without SMTP settings nothing is sent or marked.
     assert send_due_digests(worker_conn, SETTINGS) == 0
     mailer = Collect()
     assert send_due_digests(worker_conn, SETTINGS, mailer) == 1
     assert mailer.sent[0].to == "alice@example.test" and "9.0.0" in mailer.sent[0].body
     assert send_due_digests(worker_conn, SETTINGS, mailer) == 0
-    admin_conn.execute("update public.notification_settings set email_digest = 'off' where user_id = %s", (alice,))

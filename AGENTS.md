@@ -23,8 +23,11 @@ alerts, gated package downloads, and a SwiftUI companion app. Owner: Sherif (Git
    `artifacts_distribution_gate` trigger, `artifact_is_distributable`). Never move the decision into
    application code only, and never add a path that publishes a stored package around it.
 5. **Row level security on every table.** New tables need RLS and explicit grants, plus SQL tests.
-6. **Crawler stores metadata and links only.** It never downloads or mirrors binaries from sources.
-7. The product name avoids "crack", "iOS", "IPA" and "sideload" in branding.
+6. **Push goes only to the major browser push services** (an allowlist in the database check on
+   `push_subscriptions.endpoint`, in `web/src/lib/validation/push.ts` and in `worker/.../push.py`), so
+   the worker never posts to a host a user chose.
+7. **Crawler stores metadata and links only.** It never downloads or mirrors binaries from sources.
+8. The product name avoids "crack", "iOS", "IPA" and "sideload" in branding.
 
 ## Setup
 
@@ -69,13 +72,14 @@ swift test --package-path ios/TweakdexKit     # macOS only
 ## Environment variables (names only)
 
 Web (`web/.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
-`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MEDIA_ORIGIN`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_EMAILS`,
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MEDIA_ORIGIN`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_EMAILS`,
 `S3_ENDPOINT_URL`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_QUARANTINE`,
 `S3_BUCKET_ARTIFACTS`, `S3_FORCE_PATH_STYLE`.
 
 Worker (`worker/.env.example`): `DATABASE_URL`, `WORKER_ID`, `WORKER_POLL_SECONDS`,
 `WORKER_JOB_TIMEOUT_MINUTES`, `WORKER_SCHEDULE_SECONDS`, `STORAGE_BACKEND`, `LOCAL_STORAGE_ROOT`,
-`S3_*` (as above), `CLAMAV_HOST`, `CLAMAV_PORT`, `VIRUSTOTAL_API_KEY`.
+`S3_*` (as above), `CLAMAV_HOST`, `CLAMAV_PORT`, `VIRUSTOTAL_API_KEY`, `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `TWEAKDEX_SITE_URL`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 
 iOS (`ios/Tweakdex/Config.local.xcconfig`, git-ignored): `TWEAKDEX_BUNDLE_ID`, `TWEAKDEX_API_BASE_URL`,
 `TWEAKDEX_SUPABASE_URL`, `TWEAKDEX_SUPABASE_PUBLISHABLE_KEY`.

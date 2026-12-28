@@ -80,3 +80,8 @@ grant execute on function public.enqueue_distribution_maintenance() to ios_worke
 -- Milestone 8: email digests.
 grant execute on function public.due_email_digests(integer) to ios_worker;
 grant execute on function public.record_email_digest(uuid, uuid[]) to ios_worker;
+
+-- Milestone 8: web push.
+grant execute on function public.due_push_notifications(integer) to ios_worker;
+grant execute on function public.record_push_result(uuid, boolean, boolean) to ios_worker;
+grant execute on function public.mark_notifications_pushed(uuid[]) to ios_worker;

@@ -44,6 +44,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except build assets. API routes and prefetches go through the wall too.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)"],
+  // Everything except build assets, the push service worker and the web app manifest (both hold no
+  // data, and browsers fetch them without the session). API routes and prefetches go through the wall.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sw.js|manifest.webmanifest).*)"],
 };

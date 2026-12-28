@@ -31,6 +31,10 @@ export function buildCsp({ nonce, supabaseUrl, mediaOrigin, storageEndpoint, dev
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": img,
     "font-src": ["'self'"],
+    // The push service worker (/sw.js). Without this, worker-src falls back to script-src, where
+    // 'strict-dynamic' makes browsers ignore 'self'.
+    "worker-src": ["'self'"],
+    "manifest-src": ["'self'"],
     "connect-src": dev ? [...connect, "ws:"] : connect,
     "object-src": ["'none'"],
     "base-uri": ["'self'"],

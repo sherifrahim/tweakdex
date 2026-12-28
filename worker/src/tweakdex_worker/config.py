@@ -32,6 +32,10 @@ class Settings:
     smtp_password: str | None = field(default=None, repr=False)
     smtp_from: str | None = None
     site_url: str = "http://localhost:3000"
+    # Web push (milestone 8). Off until both are set. The public half goes to the web app as
+    # NEXT_PUBLIC_VAPID_PUBLIC_KEY.
+    vapid_private_key: str | None = field(default=None, repr=False)
+    vapid_subject: str | None = None
 
     @staticmethod
     def from_env(env: dict[str, str] | None = None) -> Settings:
@@ -62,4 +66,6 @@ class Settings:
             smtp_password=e.get("SMTP_PASSWORD") or None,
             smtp_from=e.get("SMTP_FROM") or None,
             site_url=(e.get("TWEAKDEX_SITE_URL") or "http://localhost:3000").rstrip("/"),
+            vapid_private_key=e.get("VAPID_PRIVATE_KEY") or None,
+            vapid_subject=e.get("VAPID_SUBJECT") or None,
         )

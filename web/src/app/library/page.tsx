@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { saveSettingsAction } from "@/app/notifications/actions";
+import { PushToggle } from "@/components/library/push-toggle";
 import { ActionForm, SubmitButton } from "@/components/admin/action-form";
 import { Checkbox, Field, Select } from "@/components/admin/fields";
 import { route } from "@/components/admin/ui";
@@ -67,7 +68,7 @@ export default async function LibraryPage() {
         <h2 className="font-semibold tracking-tight">Notifications</h2>
         <ActionForm action={saveSettingsAction}>
           <Checkbox name="in_app" label="Tell me here when a saved app has a new version" defaultChecked={settings.in_app} />
-          <Field label="Email digest" hint="Your choice is saved now. Emails start once mail delivery is set up for this site.">
+          <Field label="Email digest" hint="Emails start once mail delivery is set up for this site.">
             <Select name="email_digest" defaultValue={settings.email_digest}>
               <option value="off">Off</option>
               <option value="daily">Daily</option>
@@ -76,6 +77,9 @@ export default async function LibraryPage() {
           </Field>
           <SubmitButton variant="secondary" size="sm">Save</SubmitButton>
         </ActionForm>
+        <div className="border-t pt-3">
+          <PushToggle />
+        </div>
       </section>
     </div>
   );

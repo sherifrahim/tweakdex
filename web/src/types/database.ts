@@ -213,6 +213,18 @@ export type NotificationRow = {
   created_at: string;
 };
 
+export type PushSubscriptionRow = {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  failure_count: number;
+  last_success_at: string | null;
+  created_at: string;
+};
+
 export type NotificationSettingsRow = {
   user_id: string;
   in_app: boolean;
@@ -267,6 +279,7 @@ export type Database = {
       audit_logs: Row<AuditLogRow>;
       notifications: Row<NotificationRow>;
       notification_settings: Row<NotificationSettingsRow>;
+      push_subscriptions: Row<PushSubscriptionRow>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -357,6 +370,10 @@ export type Database = {
         Returns: undefined;
       };
       mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
+      save_push_subscription: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string | null };
+        Returns: string;
+      };
     };
     Enums: {
       user_role: UserRole;

@@ -83,3 +83,21 @@ jobs:
           TWEAKDEX_REQUIRE_DB: "1"
           # S3 tests start moto in-process (installed by the dev extra).
           TWEAKDEX_REQUIRE_S3: "1"
+
+  ios:
+    # The companion app: the TweakdexKit unit tests on macOS, then a simulator build of the app with
+    # signing off. No Apple Developer account is involved.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: TweakdexKit tests
+        run: swift test --package-path ios/TweakdexKit
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec ios/project.yml
+      - name: Build the app for the simulator
+        run: >-
+          xcodebuild -project ios/Tweakdex.xcodeproj -scheme Tweakdex -configuration Debug
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

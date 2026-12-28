@@ -19,7 +19,7 @@
 ## 3.2 Authentication
 
 - Web: Supabase Auth session in HTTP-only cookies, refreshed by `proxy.ts`.
-- Companion app: Supabase Auth with PKCE, `Authorization: Bearer <access_token>` on API calls. The same handler code reads either.
+- Companion app: Supabase Auth with PKCE, `Authorization: Bearer <access_token>` on API calls. The same handler code reads either. When the header is present the proxy and `createSupabaseServerClient` use the token and ignore cookies, and `assertSameOrigin` lets the request through (a cross-site page cannot add the header without a CORS preflight, which is never allowed). The wall (`ALLOWED_EMAILS`) applies to bearer requests too.
 - Staff-only endpoints call `requireRole('moderator' | 'admin')`, which loads the role from `profiles` on the server. Roles are never trusted from the client or from user-editable JWT metadata.
 
 ## 3.3 Endpoints

@@ -1,0 +1,51 @@
+# XcodeGen spec for the Tweakdex companion app. Generate the project with:
+#   brew install xcodegen && xcodegen generate --spec ios/project.yml
+# The generated Tweakdex.xcodeproj is not committed.
+name: Tweakdex
+options:
+  bundleIdPrefix: app.tweakdex
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  TweakdexKit:
+    path: TweakdexKit
+configFiles:
+  Debug: Tweakdex/Config.xcconfig
+  Release: Tweakdex/Config.xcconfig
+targets:
+  Tweakdex:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tweakdex
+        excludes:
+          - "*.xcconfig"
+          - "*.example"
+    dependencies:
+      - package: TweakdexKit
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(TWEAKDEX_BUNDLE_ID)
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.10"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Tweakdex
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        # Signing is left to whoever builds it: a free Apple ID works for personal installs.
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Tweakdex/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: app.tweakdex.auth
+            CFBundleURLSchemes: [tweakdex]
+        BGTaskSchedulerPermittedIdentifiers: [app.tweakdex.refresh]
+        UIBackgroundModes: [fetch]
+        TWEAKDEX_API_BASE_URL: $(TWEAKDEX_API_BASE_URL)
+        TWEAKDEX_SUPABASE_URL: $(TWEAKDEX_SUPABASE_URL)
+        TWEAKDEX_SUPABASE_PUBLISHABLE_KEY: $(TWEAKDEX_SUPABASE_PUBLISHABLE_KEY)

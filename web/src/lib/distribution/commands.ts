@@ -9,7 +9,7 @@ import {
   type PresignedUpload,
   type StorageConfig,
 } from "@/lib/storage/s3";
-import type { ServerSupabase } from "@/lib/supabase/server";
+import { getRequestUser, type ServerSupabase } from "@/lib/supabase/server";
 import type { PublishInput, TakedownInput, UploadRequest } from "@/lib/validation/distribution";
 
 type PgError = { code?: string; hint?: string | null; message?: string } | null;
@@ -59,9 +59,9 @@ export async function completeUpload(supabase: ServerSupabase, artifactId: strin
   check(error);
   if (!artifact) throw new ApiError("not_found", "Upload not found.");
   // The storage key is not readable by users; it is derived the same way the database builds it.
-  const { data: user } = await supabase.auth.getUser();
-  if (!user.user) throw new ApiError("unauthenticated", "Sign in to continue.");
-  const key = `uploads/${user.user.id}/${artifactId}.ipa`;
+  const user = await getRequestUser(supabase);
+  if (!user) throw new ApiError("unauthenticated", "Sign in to continue.");
+  const key = `uploads/${user.id}/${artifactId}.ipa`;
   const size = await quarantineObjectSize(createS3Client(config), config, key);
   if (size === null) throw new ApiError("conflict", "The file has not arrived yet. Upload it, then try again.");
   if (size !== artifact.size_bytes) throw new ApiError("conflict", "The uploaded file does not have the declared size.");

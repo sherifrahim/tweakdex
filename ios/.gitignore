@@ -1,0 +1,6 @@
+Tweakdex.xcodeproj/
+Tweakdex/Info.plist
+Tweakdex/Config.local.xcconfig
+.build/
+DerivedData/
+*.xcuserstate

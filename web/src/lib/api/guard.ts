@@ -1,5 +1,6 @@
 import "server-only";
-import { createSupabaseServerClient, type ServerSupabase } from "@/lib/supabase/server";
+import { bearerToken } from "@/lib/supabase/bearer";
+import { createSupabaseServerClient, getRequestUser, type ServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types/database";
 import { allowedEmailsFromEnv, isEmailAllowed } from "@/lib/access";
 import { roleAtLeast } from "@/lib/auth";
@@ -14,9 +15,9 @@ export type AuthContext = { supabase: ServerSupabase; userId: string; role: User
 export async function requireSupabase(): Promise<ServerSupabase> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new ApiError("not_configured", "The catalogue database is not connected yet.");
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new ApiError("unauthenticated", "Sign in to continue.");
-  if (!isEmailAllowed(data.user.email, allowedEmailsFromEnv())) {
+  const user = await getRequestUser(supabase);
+  if (!user) throw new ApiError("unauthenticated", "Sign in to continue.");
+  if (!isEmailAllowed(user.email, allowedEmailsFromEnv())) {
     throw new ApiError("forbidden", "This account does not have access.");
   }
   return supabase;
@@ -25,16 +26,21 @@ export async function requireSupabase(): Promise<ServerSupabase> {
 /** Requires a signed-in user. The role is read from the database, never from the client. */
 export async function requireUser(minimum: UserRole = "user"): Promise<AuthContext> {
   const supabase = await requireSupabase();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) throw new ApiError("unauthenticated", "Sign in to continue.");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+  const user = await getRequestUser(supabase);
+  if (!user) throw new ApiError("unauthenticated", "Sign in to continue.");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const role = (profile?.role ?? "user") as UserRole;
   if (!roleAtLeast(role, minimum)) throw new ApiError("forbidden", "You do not have permission to do that.");
-  return { supabase, userId: data.user.id, role };
+  return { supabase, userId: user.id, role };
 }
 
-/** CSRF defence for cookie-authenticated writes: the Origin header must match the request host. */
+/**
+ * CSRF defence for cookie-authenticated writes: the Origin header must match the request host.
+ * Bearer-token requests (the companion app) are exempt: the server then ignores cookies, and a
+ * cross-site page cannot attach an Authorization header without a CORS preflight, which is never allowed.
+ */
 export function assertSameOrigin(request: Request): void {
+  if (bearerToken(request.headers)) return;
   const origin = request.headers.get("origin");
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   if (!origin || !host) throw new ApiError("forbidden", "Cross-site request blocked.");

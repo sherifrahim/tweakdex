@@ -11,6 +11,12 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(req({ host: "site.example" }))).toThrow();
     expect(() => assertSameOrigin(req({ origin: "null", host: "site.example" }))).toThrow();
   });
+
+  it("lets bearer-token requests from the companion app through, but not a malformed token", () => {
+    const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln";
+    expect(() => assertSameOrigin(req({ authorization: `Bearer ${jwt}`, host: "site.example" }))).not.toThrow();
+    expect(() => assertSameOrigin(req({ authorization: "Bearer nope", host: "site.example" }))).toThrow();
+  });
 });
 
 describe("readJson", () => {

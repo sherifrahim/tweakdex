@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
-import { allowedEmailsFromEnv, decideWall, WALL_PATH_HEADER } from "@/lib/access";
+import { allowedEmailsFromEnv, decideWall, isApiPath, WALL_PATH_HEADER } from "@/lib/access";
 import { buildCsp } from "@/lib/csp";
 import { publicEnv } from "@/lib/env";
-import { refreshSession } from "@/lib/supabase/session";
+import { bearerToken } from "@/lib/supabase/bearer";
+import { bearerSession, refreshSession } from "@/lib/supabase/session";
 import { wallResponse } from "@/lib/wall";
 
 export async function proxy(request: NextRequest) {
@@ -21,7 +22,9 @@ export async function proxy(request: NextRequest) {
   requestHeaders.delete(WALL_PATH_HEADER);
   requestHeaders.set(WALL_PATH_HEADER, request.nextUrl.pathname);
 
-  const session = await refreshSession(request, requestHeaders);
+  // The companion app sends a bearer token to /api; browsers use the session cookie.
+  const token = isApiPath(request.nextUrl.pathname) ? bearerToken(request.headers) : null;
+  const session = token ? await bearerSession(requestHeaders, token) : await refreshSession(request, requestHeaders);
 
   // Private-site wall: every page and API route needs an allowlisted, signed-in account.
   const decision = decideWall({ pathname: request.nextUrl.pathname, user: session.user, allowed: allowedEmailsFromEnv() });

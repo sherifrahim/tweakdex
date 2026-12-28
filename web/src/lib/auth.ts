@@ -2,7 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { allowedEmailsFromEnv, isEmailAllowed } from "@/lib/access";
-import { createSupabaseServerClient, type ServerSupabase } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser, type ServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types/database";
 
 /**
@@ -12,8 +12,8 @@ import type { UserRole } from "@/types/database";
 export const getCurrentUser = cache(async () => {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { supabase: null, user: null } as const;
-  const { data } = await supabase.auth.getUser();
-  const user = data.user && isEmailAllowed(data.user.email, allowedEmailsFromEnv()) ? data.user : null;
+  const found = await getRequestUser(supabase);
+  const user = found && isEmailAllowed(found.email, allowedEmailsFromEnv()) ? found : null;
   return { supabase, user } as const;
 });
 

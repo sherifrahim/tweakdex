@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import type { User } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/env";
 import type { Database } from "@/types/database";
@@ -40,4 +40,19 @@ export async function refreshSession(request: NextRequest, requestHeaders: Heade
       await supabase.auth.signOut({ scope: "local" });
     },
   };
+}
+
+/**
+ * For API requests from the companion app: validates the bearer token with Supabase Auth.
+ * Cookies are not read or changed, so the wall decision rests on the token alone.
+ */
+export async function bearerSession(requestHeaders: Headers, token: string): Promise<RefreshedSession> {
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const config = supabaseConfig();
+  if (!config) return { response: () => response, user: null, signOut: async () => {} };
+  const supabase = createClient<Database>(config.url, config.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data } = await supabase.auth.getUser(token);
+  return { response: () => response, user: data.user ?? null, signOut: async () => {} };
 }

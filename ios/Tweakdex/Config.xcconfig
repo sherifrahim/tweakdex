@@ -1,0 +1,9 @@
+// Public configuration for the companion app. Put real values in Config.local.xcconfig (git-ignored).
+// All three are public by design: the site's address, the Supabase project URL and its publishable key.
+// xcconfig treats // as a comment, so URLs are written with $() between the slashes.
+TWEAKDEX_BUNDLE_ID = app.tweakdex.companion
+TWEAKDEX_API_BASE_URL =
+TWEAKDEX_SUPABASE_URL =
+TWEAKDEX_SUPABASE_PUBLISHABLE_KEY =
+
+#include? "Config.local.xcconfig"

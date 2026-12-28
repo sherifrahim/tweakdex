@@ -14,11 +14,15 @@ const publicSchema = z.object({
 
 const serverSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
-  R2_ACCOUNT_ID: z.string().min(1).optional(),
-  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
-  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-  R2_BUCKET_QUARANTINE: z.string().min(1).default("quarantine"),
-  R2_BUCKET_ARTIFACTS: z.string().min(1).default("artifacts"),
+  // Package storage: any S3-compatible API. Cloudflare R2: https://<account id>.r2.cloudflarestorage.com, region "auto".
+  S3_ENDPOINT_URL: z.url().optional(),
+  S3_REGION: z.string().min(1).default("auto"),
+  S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  S3_BUCKET_QUARANTINE: z.string().min(1).default("quarantine"),
+  S3_BUCKET_ARTIFACTS: z.string().min(1).default("artifacts"),
+  // Path-style URLs (https://endpoint/bucket/key). Needed for most emulators; R2 works either way.
+  S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).default("true"),
 });
 
 const emptyToUndefined = (value: string | undefined) => (value === "" ? undefined : value);

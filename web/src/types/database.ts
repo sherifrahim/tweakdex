@@ -89,6 +89,9 @@ export type ArtifactRow = {
   is_encrypted: boolean | null;
   entitlements: Record<string, unknown> | null;
   inspected_at: string | null;
+  upload_expires_at: string | null;
+  upload_completed_at: string | null;
+  published_at: string | null;
   created_at: string;
 };
 
@@ -283,6 +286,21 @@ export type Database = {
         Returns: VersionHistoryRow[];
       };
       artifact_is_distributable: { Args: { p_artifact_id: string }; Returns: boolean };
+      request_upload: {
+        Args: { p_submission_id: string; p_sha256: string; p_size_bytes: number };
+        Returns: { artifact_id: string; storage_key: string; expires_at: string }[];
+      };
+      complete_upload: { Args: { p_artifact_id: string }; Returns: string };
+      authorize_download: {
+        Args: { p_artifact_id: string };
+        Returns: { storage_key: string; sha256: string; size_bytes: number; file_name: string }[];
+      };
+      publish_artifact: {
+        Args: { p_artifact_id: string; p_app_version_id: string; p_rights: RightsStatus; p_notes?: string | null };
+        Returns: string;
+      };
+      take_down_artifact: { Args: { p_artifact_id: string; p_reason: string }; Returns: ArtifactRow };
+      take_down_app: { Args: { p_app_id: string; p_reason: string; p_report_id?: string | null }; Returns: number };
       review_submission: {
         Args: { p_submission_id: string; p_decision: "start_review" | "approve" | "reject"; p_notes?: string | null };
         Returns: SubmissionRow;

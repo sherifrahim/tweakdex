@@ -28,6 +28,6 @@ describe("env", () => {
 
   it("rejects malformed values instead of silently using them", () => {
     expect(() => parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "not a url" })).toThrow();
-    expect(parseServerEnv({}).R2_BUCKET_ARTIFACTS).toBe("artifacts");
+    expect(parseServerEnv({}).S3_BUCKET_ARTIFACTS).toBe("artifacts");
   });
 });

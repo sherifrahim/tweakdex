@@ -4,19 +4,25 @@ from __future__ import annotations
 
 import os
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str
+    database_url: str = field(repr=False)
     worker_id: str
     poll_seconds: float = 5.0
     job_timeout_minutes: int = 15
     schedule_every_seconds: int = 60
-    storage_backend: str = "none"  # none | local (tests and development). R2 arrives with milestone 7.
+    storage_backend: str = "none"  # none | local (tests and development) | s3 (Cloudflare R2 or any S3 API)
     local_storage_root: str | None = None
-    virustotal_api_key: str | None = None
+    s3_endpoint_url: str | None = None
+    s3_region: str = "auto"
+    s3_access_key_id: str | None = None
+    s3_secret_access_key: str | None = field(default=None, repr=False)
+    s3_bucket_quarantine: str = "quarantine"
+    s3_bucket_artifacts: str = "artifacts"
+    virustotal_api_key: str | None = field(default=None, repr=False)
     clamav_host: str | None = None
     clamav_port: int = 3310
 
@@ -34,6 +40,12 @@ class Settings:
             schedule_every_seconds=int(e.get("WORKER_SCHEDULE_SECONDS", "60")),
             storage_backend=e.get("STORAGE_BACKEND", "none"),
             local_storage_root=e.get("LOCAL_STORAGE_ROOT") or None,
+            s3_endpoint_url=e.get("S3_ENDPOINT_URL") or None,
+            s3_region=e.get("S3_REGION") or "auto",
+            s3_access_key_id=e.get("S3_ACCESS_KEY_ID") or None,
+            s3_secret_access_key=e.get("S3_SECRET_ACCESS_KEY") or None,
+            s3_bucket_quarantine=e.get("S3_BUCKET_QUARANTINE") or "quarantine",
+            s3_bucket_artifacts=e.get("S3_BUCKET_ARTIFACTS") or "artifacts",
             virustotal_api_key=e.get("VIRUSTOTAL_API_KEY") or None,
             clamav_host=e.get("CLAMAV_HOST") or None,
             clamav_port=int(e.get("CLAMAV_PORT", "3310")),

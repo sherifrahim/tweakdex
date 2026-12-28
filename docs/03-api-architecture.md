@@ -58,15 +58,15 @@ Status column: Built = implemented. Planned = designed, later milestone.
 | POST | `/api/v1/submissions` | Create submission with claimed rights and evidence | Built |
 | GET | `/api/v1/submissions` | Own submissions | Built |
 | DELETE | `/api/v1/submissions/{id}` | Withdraw an own submission not yet in review | Built |
-| POST | `/api/v1/uploads` | Request presigned PUT for an IPA (declares sha256, size) | Planned (M7) |
-| POST | `/api/v1/uploads/{id}/complete` | Confirm upload, enqueue inspection | Planned (M7) |
+| POST | `/api/v1/uploads` | Body `submission_id`, `sha256`, `size_bytes`. Records the package in quarantine (`request_upload()`) and answers with a 15-minute presigned PUT whose signature covers Content-Length and `x-amz-checksum-sha256` | Built |
+| POST | `/api/v1/uploads/{id}/complete` | Checks the object is in quarantine with the declared size, then `complete_upload()` queues inspection | Built |
 | POST | `/api/v1/reports` | Report an app or artifact | Built |
 
 ### Distribution
 
 | Method | Path | Purpose | Status |
 | --- | --- | --- | --- |
-| GET | `/api/v1/artifacts/{id}/download` | Gate check, then 302 to a 5-minute presigned R2 URL | Planned (M7) |
+| GET | `/api/v1/artifacts/{id}/download` | `authorize_download()` (gate, 60 per hour per user, records the download), then 302 to a 5-minute presigned GET | Built |
 
 ### Moderation and admin (moderator or admin)
 
@@ -78,7 +78,9 @@ Status column: Built = implemented. Planned = designed, later milestone.
 | POST | `/api/v1/admin/apps/{id}/listing` | Listing status (pending, approved, rejected, removed) and featuring | Built |
 | POST | `/api/v1/admin/reports/{id}` | Triage, resolve or dismiss with notes | Built |
 | POST | `/api/v1/admin/repositories/{id}/review` | Approve, pause or reject a repository | Built |
-| POST | `/api/v1/admin/artifacts/{id}/publish` | Publish after gate preconditions | Planned (M7) |
+| POST | `/api/v1/admin/artifacts/{id}/publish` | Body `app_version_id`, `rights_status`, `notes`. `publish_artifact()` checks the gate as it will stand after promotion and queues `artifact_promote` | Built |
+| POST | `/api/v1/admin/artifacts/{id}/takedown` | Body `reason`. Withdraws at once and queues a purge | Built |
+| POST | `/api/v1/admin/apps/{id}/takedown` | Body `reason`, optional `report_id`. Removes the app, withdraws and purges its packages, resolves the report | Built |
 | POST | `/api/v1/admin/repositories/{id}/sync` | Enqueue a sync now | Built |
 | PATCH | `/api/v1/admin/users/{id}/role` | Change role (admin only) | Built |
 | GET | `/api/v1/admin/audit` | Audit log (admin only) | Built |

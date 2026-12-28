@@ -136,3 +136,14 @@ def enqueue_due_syncs(conn: psycopg.Connection, limit: int = 100) -> int:
         count = cur.rowcount
     conn.commit()
     return count
+
+
+def enqueue_distribution_maintenance(conn: psycopg.Connection) -> int:
+    """Queues purges for binaries that must not stay in storage (abandoned, rejected, withdrawn, never verified)."""
+    with conn.cursor() as cur:
+        cur.execute("select public.enqueue_distribution_maintenance() as n")
+        row = cur.fetchone()
+    conn.commit()
+    if row is None:
+        return 0
+    return int(row["n"] if isinstance(row, dict) else row[0])

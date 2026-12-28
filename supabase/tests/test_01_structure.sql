@@ -13,7 +13,7 @@ end;
 $$;
 
 select tests.expect_count($q$select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relkind = 'r'$q$, 16, 'the fourteen core entities plus notifications and their settings');
+  where n.nspname = 'public' and c.relkind = 'r'$q$, 17, 'the fourteen core entities, notifications and their settings, and artifact downloads');
 
 select tests.expect_count($q$select 1 from public.profiles$q$, 4, 'profiles created on signup');
 select tests.expect_true((select display_name = 'alice' from public.profiles

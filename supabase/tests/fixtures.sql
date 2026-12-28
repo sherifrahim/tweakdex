@@ -33,8 +33,8 @@ insert into public.artifacts (id, app_version_id, sha256, size_bytes, origin, so
   storage_bucket, storage_key, is_encrypted, bundle_id, version, build)
 values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', repeat('a', 64), 1048576,
-   'repository', 'https://github.com/openlabs/notes/releases/download/v2.1.0/notes.ipa', 'published',
-   'open_source', 'artifacts', 'artifacts/aa/d1.ipa', false, 'org.openlabs.notes', '2.1.0', '210'),
+   'repository', 'https://github.com/openlabs/notes/releases/download/v2.1.0/notes.ipa', 'ready',
+   'open_source', 'artifacts', 'packages/aa/' || repeat('a', 64) || '.ipa', false, 'org.openlabs.notes', '2.1.0', '210'),
   ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c3', repeat('b', 64), 2048,
    'repository', null, 'published', 'unverified', null, null, false, 'com.example.player', '1.0', '1');
 
@@ -44,6 +44,10 @@ values ('00000000-0000-0000-0000-0000000000d4', repeat('c', 64), 4096, 'upload',
 
 insert into public.security_scans (artifact_id, engine, verdict, scanned_at) values
   ('00000000-0000-0000-0000-0000000000d1', 'clamav', 'clean', now());
+
+-- Published only once inspected and scanned clean: the distribution gate trigger checks this.
+update public.artifacts set inspected_at = now(), status = 'published'
+  where id = '00000000-0000-0000-0000-0000000000d1';
 
 insert into public.repositories (id, name, slug, source_url, status) values
   ('00000000-0000-0000-0000-0000000000e1', 'Open Source iOS', 'open-source-ios', 'https://example.org/source.json', 'active'),

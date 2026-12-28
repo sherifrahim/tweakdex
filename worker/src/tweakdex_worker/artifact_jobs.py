@@ -1,8 +1,10 @@
 """Artifact jobs: static inspection, malware scanning and purging stored binaries.
 
 Package files are only ever read as data. Nothing here loads, maps or runs code from a package.
-Uploads do not exist yet (they arrive with secure distribution, milestone 7), so in production
-these jobs only run once storage is configured. Tests use the local storage backend.
+Uploads arrive through the web API into the quarantine bucket. After a clean scan and a staff decision,
+promote_artifact copies the file into the artifacts bucket, verifies the copy and asks the database to
+publish it; the distribution gate in the database has the last word. Tests use local storage or an S3
+emulator.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
+import psycopg.errors
 from psycopg.types.json import Jsonb
 
 from .config import Settings
@@ -214,3 +217,55 @@ def purge_artifact(conn: psycopg.Connection, job: Job, settings: Settings, *, st
         )
     conn.commit()
     return {"purged": True, "reason": job.payload.get("reason")}
+
+
+def _hash_object(storage: Storage, bucket: str, key: str, limit: int) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    total = 0
+    with storage.open(bucket, key) as source:
+        while chunk := source.read(1024 * 1024):
+            total += len(chunk)
+            if total > limit:
+                break
+            digest.update(chunk)
+    return digest.hexdigest(), total
+
+
+def artifact_storage_key(sha256: str) -> str:
+    """Published packages are stored by content hash, so a key never names an app or a user."""
+    return f"packages/{sha256[:2]}/{sha256}.ipa"
+
+
+def promote_artifact(conn: psycopg.Connection, job: Job, settings: Settings, *, storage: Storage | None = None) -> dict[str, Any]:
+    art = _artifact(conn, job.artifact_id)
+    if not art:
+        return {"skipped": "artifact not found"}
+    if art["status"] == "published":
+        return {"skipped": "already published"}
+    if art["status"] != "ready" or art["storage_bucket"] != "quarantine" or not art["storage_key"]:
+        raise JobError("not_promotable", f"the package is {art['status']} and cannot be promoted")
+    storage = storage or storage_from_settings(settings)
+    target = artifact_storage_key(art["sha256"])
+
+    storage.copy("quarantine", art["storage_key"], "artifacts", target)
+    digest, size = _hash_object(storage, "artifacts", target, art["size_bytes"])
+    if digest != art["sha256"] or size != art["size_bytes"]:
+        storage.delete("artifacts", target)
+        raise JobError("promotion_mismatch", "the copy in the artifacts bucket does not match the package hash")
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute("select status::text as status from public.complete_promotion(%s, %s)", (art["id"], target))
+            published = cur.fetchone()
+        conn.commit()
+    except psycopg.Error as exc:
+        conn.rollback()
+        storage.delete("artifacts", target)
+        diag = getattr(exc, "diag", None)
+        authored = diag is not None and diag.message_hint == "tweakdex"
+        message = (diag.message_primary or "")[:300] if authored else "the database refused to publish the package"
+        raise JobError("gate_refused", message) from exc
+
+    # Published: the quarantine copy is no longer needed.
+    storage.delete("quarantine", art["storage_key"])
+    return {"status": published["status"] if published else "published", "storage_key": target}

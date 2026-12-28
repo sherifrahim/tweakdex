@@ -72,3 +72,7 @@ create policy security_scans_worker on public.security_scans
 drop policy if exists audit_logs_worker on public.audit_logs;
 create policy audit_logs_worker on public.audit_logs
   for insert to ios_worker with check (actor_id is null);
+
+-- Milestone 7: the worker finishes promotions and runs the distribution maintenance sweep.
+grant execute on function public.complete_promotion(uuid, text) to ios_worker;
+grant execute on function public.enqueue_distribution_maintenance() to ios_worker;

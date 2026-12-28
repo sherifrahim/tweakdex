@@ -41,6 +41,7 @@ HANDLERS: dict[str, Handler] = {
     "artifact_inspect": _artifact_handler("inspect_artifact"),
     "artifact_scan": _artifact_handler("scan_artifact"),
     "artifact_purge": _artifact_handler("purge_artifact"),
+    "artifact_promote": _artifact_handler("promote_artifact"),
 }
 
 
@@ -87,8 +88,9 @@ def run_forever(settings: Settings) -> None:
                 if time.monotonic() - last_schedule >= settings.schedule_every_seconds:
                     stale = jobs.requeue_stale(conn, settings.job_timeout_minutes)
                     due = jobs.enqueue_due_syncs(conn)
-                    if stale or due:
-                        log.info("recovered %s stale jobs, scheduled %s syncs", stale, due)
+                    purges = jobs.enqueue_distribution_maintenance(conn)
+                    if stale or due or purges:
+                        log.info("recovered %s stale jobs, scheduled %s syncs and %s purges", stale, due, purges)
                     last_schedule = time.monotonic()
                 if run_once(conn, settings) is None:
                     time.sleep(settings.poll_seconds)

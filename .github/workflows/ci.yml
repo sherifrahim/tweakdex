@@ -23,7 +23,18 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm run typecheck
       - run: npm run lint
+      # S3-compatible emulator for the presigned upload and download tests. No real bucket is used.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start S3 emulator (moto)
+        run: |
+          pip install 'moto[server]>=5.1,<6'
+          nohup moto_server -H 127.0.0.1 -p 5055 > /tmp/moto.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5055/moto-api/ >/dev/null && break; sleep 1; done
       - run: npm test
+        env:
+          TWEAKDEX_TEST_S3: http://127.0.0.1:5055
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
@@ -70,3 +81,5 @@ jobs:
         env:
           TWEAKDEX_TEST_PG: postgresql://postgres:postgres@localhost:5432/postgres
           TWEAKDEX_REQUIRE_DB: "1"
+          # S3 tests start moto in-process (installed by the dev extra).
+          TWEAKDEX_REQUIRE_S3: "1"

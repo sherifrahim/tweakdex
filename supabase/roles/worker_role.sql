@@ -76,3 +76,7 @@ create policy audit_logs_worker on public.audit_logs
 -- Milestone 7: the worker finishes promotions and runs the distribution maintenance sweep.
 grant execute on function public.complete_promotion(uuid, text) to ios_worker;
 grant execute on function public.enqueue_distribution_maintenance() to ios_worker;
+
+-- Milestone 8: email digests.
+grant execute on function public.due_email_digests(integer) to ios_worker;
+grant execute on function public.record_email_digest(uuid, uuid[]) to ios_worker;

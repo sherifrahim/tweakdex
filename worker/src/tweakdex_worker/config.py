@@ -25,6 +25,13 @@ class Settings:
     virustotal_api_key: str | None = field(default=None, repr=False)
     clamav_host: str | None = None
     clamav_port: int = 3310
+    # Email digests (milestone 8). Off until SMTP_HOST and SMTP_FROM are set.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = field(default=None, repr=False)
+    smtp_from: str | None = None
+    site_url: str = "http://localhost:3000"
 
     @staticmethod
     def from_env(env: dict[str, str] | None = None) -> Settings:
@@ -49,4 +56,10 @@ class Settings:
             virustotal_api_key=e.get("VIRUSTOTAL_API_KEY") or None,
             clamav_host=e.get("CLAMAV_HOST") or None,
             clamav_port=int(e.get("CLAMAV_PORT", "3310")),
+            smtp_host=e.get("SMTP_HOST") or None,
+            smtp_port=int(e.get("SMTP_PORT") or "587"),
+            smtp_username=e.get("SMTP_USERNAME") or None,
+            smtp_password=e.get("SMTP_PASSWORD") or None,
+            smtp_from=e.get("SMTP_FROM") or None,
+            site_url=(e.get("TWEAKDEX_SITE_URL") or "http://localhost:3000").rstrip("/"),
         )

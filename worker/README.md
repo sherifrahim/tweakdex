@@ -28,8 +28,8 @@ tweakdex-inspect path/to/app.ipa    # static inspection of a local file, prints 
 | `ipa.py`, `macho.py`, `der.py`, `provisioning.py` | Static inspection: Info.plist, nested extensions, Mach-O load commands, FairPlay encryption, code directory, entitlements, CMS signer certificates, provisioning profile |
 | `policy.py` | Hard blocks (encrypted or decrypted App Store binaries) and review findings |
 | `scanners.py` | ClamAV (clamd INSTREAM) and VirusTotal (hash lookup) adapters, both off until configured |
-| `storage.py` | Local storage for development and tests. The R2 backend is a stub until milestone 7 |
-| `artifact_jobs.py` | `artifact_inspect`, `artifact_scan`, `artifact_purge` |
+| `storage.py` | `LocalStorage` (development and tests) and `S3Storage` (Cloudflare R2 or any S3 API; `STORAGE_BACKEND=s3`) |
+| `artifact_jobs.py` | `artifact_inspect`, `artifact_scan`, `artifact_purge`, `artifact_promote` (copy to the artifacts bucket, re-hash, then `complete_promotion()` in SQL decides) |
 
 ## Tests
 

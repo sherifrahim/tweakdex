@@ -19,7 +19,7 @@ None of it needs a paid Apple Developer account.
 | 12 | Domain name and DNS | | registrar, Cloudflare | Production |
 | 13 | Takedown contact address | `web/src/config/site.ts` | your mailbox | Launch (currently a placeholder) |
 | 14 | First admin account | database | sign in once, then run the SQL in `05-infrastructure-deployment.md` 5.3 step 4 | Moderation (the /admin area) |
-| 15 | Mail provider for digests (can reuse item 6) | worker | Resend, Postmark or similar API key | Email digests (M8). Preference is stored now; sending is not built |
+| 15 | SMTP account for digests (can reuse item 6) | worker: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `TWEAKDEX_SITE_URL` | Resend, Postmark or similar (SMTP credentials) | Email digests (M8). Built; sends nothing until these are set |
 | 16 | VAPID key pair and contact address | web | generate with `npx web-push generate-vapid-keys` | Web push on iPhone home-screen web apps (M8, not built) |
 | 17 | Access list for the private-site wall | web server only (`ALLOWED_EMAILS`, comma-separated, case-insensitive) | your own email address(es), set in the host's environment settings | Seeing anything. Every page and API route needs a signed-in account on this list. Empty or unset means nobody gets in |
 

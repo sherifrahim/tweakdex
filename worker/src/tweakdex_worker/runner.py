@@ -89,8 +89,12 @@ def run_forever(settings: Settings) -> None:
                     stale = jobs.requeue_stale(conn, settings.job_timeout_minutes)
                     due = jobs.enqueue_due_syncs(conn)
                     purges = jobs.enqueue_distribution_maintenance(conn)
-                    if stale or due or purges:
-                        log.info("recovered %s stale jobs, scheduled %s syncs and %s purges", stale, due, purges)
+                    from .digest import send_due_digests
+
+                    digests = send_due_digests(conn, settings)
+                    if stale or due or purges or digests:
+                        log.info("recovered %s stale jobs, scheduled %s syncs and %s purges, sent %s digests",
+                                 stale, due, purges, digests)
                     last_schedule = time.monotonic()
                 if run_once(conn, settings) is None:
                     time.sleep(settings.poll_seconds)

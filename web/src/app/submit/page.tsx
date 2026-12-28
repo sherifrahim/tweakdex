@@ -1,3 +1,4 @@
+import { PackageUpload } from "@/components/community/package-upload";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { submitAppAction, submitRepositoryAction, withdrawSubmissionAction } from "@/app/submit/actions";
@@ -91,6 +92,19 @@ export default async function SubmitPage() {
                   {s.review_notes ? <p className="mt-1 text-xs text-muted">Reviewer: {s.review_notes}</p> : null}
                 </div>
                 <StatusPill status={s.status} />
+                {(s.kind === "new_app" || s.kind === "new_version") && (s.status === "submitted" || s.status === "draft") ? (
+                  s.artifact_id ? (
+                    <span className="text-xs text-subtle">Package attached</span>
+                  ) : (
+                    <div className="w-full">
+                      <p className="mb-1 text-xs text-subtle">
+                        Optional: attach the package, if you have the right to redistribute it. Only open-source or
+                        rights-verified packages are ever offered for download.
+                      </p>
+                      <PackageUpload submissionId={s.id} />
+                    </div>
+                  )
+                ) : null}
                 {s.status === "submitted" || s.status === "draft" ? (
                   <ActionForm action={withdrawSubmissionAction} hidden={{ id: s.id }} className="space-y-0">
                     <SubmitButton size="sm" variant="ghost">Withdraw</SubmitButton>

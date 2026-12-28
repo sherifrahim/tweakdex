@@ -1,7 +1,14 @@
-export type CspOptions = { nonce: string; supabaseUrl?: string | undefined; mediaOrigin?: string | undefined; dev: boolean };
+export type CspOptions = {
+  nonce: string;
+  supabaseUrl?: string | undefined;
+  mediaOrigin?: string | undefined;
+  /** Package storage endpoint (S3_ENDPOINT_URL): the browser PUTs uploads straight to it. */
+  storageEndpoint?: string | undefined;
+  dev: boolean;
+};
 
 /** Builds the Content-Security-Policy header value for one request. */
-export function buildCsp({ nonce, supabaseUrl, mediaOrigin, dev }: CspOptions): string {
+export function buildCsp({ nonce, supabaseUrl, mediaOrigin, storageEndpoint, dev }: CspOptions): string {
   const connect = ["'self'"];
   const img = ["'self'", "data:", "blob:"];
   if (supabaseUrl) {
@@ -10,6 +17,13 @@ export function buildCsp({ nonce, supabaseUrl, mediaOrigin, dev }: CspOptions): 
     img.push(origin);
   }
   if (mediaOrigin) img.push(new URL(mediaOrigin).origin);
+  if (storageEndpoint) {
+    try {
+      connect.push(new URL(storageEndpoint).origin);
+    } catch {
+      // A malformed endpoint is reported by the storage config; the policy just leaves it out.
+    }
+  }
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],

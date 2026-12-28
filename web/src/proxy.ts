@@ -12,6 +12,7 @@ export async function proxy(request: NextRequest) {
     nonce,
     supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     mediaOrigin: publicEnv.NEXT_PUBLIC_MEDIA_ORIGIN,
+    storageEndpoint: process.env.S3_ENDPOINT_URL || undefined,
     dev: process.env.NODE_ENV === "development",
   });
 

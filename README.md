@@ -27,7 +27,7 @@ Formerly the working name IOS-cracks. See `docs/01-system-architecture.md` 1.5 f
 | M4 Admin and moderation | Done: staff area, community submissions and reports, audited moderation functions |
 | M5 Repository ingestion | Done: AltStore crawler with SSRF guard, ETags, backoff and version sources. Needs the worker deployed |
 | M6 IPA intelligence | Done: static inspection, signing metadata, policy, inspect/scan/purge jobs. Scanners off until configured |
-| M7 Secure distribution | Built and tested against an S3 emulator: uploads to quarantine, gate trigger, staff publish, promotion, five-minute download links, takedowns, purge sweep. Needs R2 buckets and keys to run live. Upload and publish screens not built yet |
+| M7 Secure distribution | Built and tested against an S3 emulator: uploads to quarantine, gate trigger, staff publish, promotion, five-minute download links, takedowns, purge sweep. Needs R2 buckets and keys to run live |
 | M8 Libraries and notifications | Done for in-app. Email digests built, send once SMTP is configured. Web push not built |
 | M9 iOS companion | Built in `ios/`: PKCE sign-in, catalogue, library, update alerts, gated downloads. CI runs its tests and a simulator build. Not tried on a device yet |
 

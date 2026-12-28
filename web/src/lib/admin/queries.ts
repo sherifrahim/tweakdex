@@ -254,11 +254,33 @@ export async function listArtifactsNeedingAttention(supabase: ServerSupabase, li
   const { data, error } = await supabase
     .from("artifacts")
     .select("id, sha256, size_bytes, status, origin, rights_status, bundle_id, version, is_encrypted, inspected_at, created_at, inspection")
-    .in("status", ["flagged", "ready", "quarantined", "inspecting", "scanning"])
+    .in("status", ["flagged", "ready", "quarantined", "inspecting", "scanning", "published"])
     .order("created_at", { ascending: true })
     .limit(limit);
   check(error);
   return (data ?? []) as unknown as ArtifactQueueItem[];
+}
+
+/** Versions of approved apps with these bundle IDs, newest first, for the publish form. */
+export async function versionsForBundles(
+  supabase: ServerSupabase,
+  bundleIds: string[],
+): Promise<Record<string, { id: string; label: string }[]>> {
+  if (bundleIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from("apps")
+    .select("bundle_id, name, app_versions ( id, version, build, created_at )")
+    .in("bundle_id", bundleIds)
+    .eq("moderation_status", "approved");
+  check(error);
+  type Row = { bundle_id: string; name: string; app_versions: { id: string; version: string; build: string; created_at: string }[] };
+  const out: Record<string, { id: string; label: string }[]> = {};
+  for (const app of (data ?? []) as unknown as Row[]) {
+    out[app.bundle_id] = [...app.app_versions]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((v) => ({ id: v.id, label: `${app.name} ${v.version}${v.build ? ` (${v.build})` : ""}` }));
+  }
+  return out;
 }
 
 export async function listUsers(

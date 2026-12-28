@@ -15,7 +15,7 @@ commit as any change that alters these lists.
 | M4 Admin and moderation | `/admin`, moderation queue, rights verification with evidence, reports, roles, audit viewer | `test_07` |
 | M5 Repository ingestion | AltStore crawler with SSRF guard, ETags, backoff, version sources; "Build 813"-style versions normalised | `test_08`, worker `test_sync_db.py`, `test_altstore.py` |
 | M6 IPA intelligence | Static inspection, signing metadata, encryption detection, policy, inspect, scan and purge jobs | worker `test_ipa.py`, `test_fuzz.py`, `test_artifact_jobs_db.py` |
-| M7 Secure distribution | See section 2 | `test_11_distribution_flow.sql`, worker `test_promotion_db.py`, `test_storage_s3.py`, web `src/lib/storage/s3.test.ts` |
+| M7 Secure distribution | See section 2. Screens: "Attach package" on `/submit` (`web/src/components/community/package-upload.tsx`, hashes in the browser with `web/src/lib/sha256.ts`), Publish and Take down on `/admin/packages` | `test_11_distribution_flow.sql`, worker `test_promotion_db.py`, `test_storage_s3.py`, web `src/lib/storage/s3.test.ts` |
 | M8 Libraries and notifications | In-app alerts on new versions of saved apps; email digests (`supabase/migrations/20261228000400_email_digests.sql`, `worker/src/tweakdex_worker/digest.py`) | `test_09`, `test_12_email_digests.sql`, worker `test_digest.py` |
 | M9 iOS companion | `ios/`: SwiftUI app with PKCE sign-in, catalogue, app pages, library, update alerts, gated downloads. API accepts `Authorization: Bearer` (`web/src/lib/supabase/bearer.ts`, `server.ts`, `session.ts`) | `ios/TweakdexKit/Tests`, CI `ios` job (simulator build), web `bearer.test.ts` |
 
@@ -53,17 +53,12 @@ no malicious or suspicious one.
 
 ## 3. Left to build (no owner input needed)
 
-1. **Upload screen** in the web app: pick a file, hash it in the browser (Web Crypto, or chunked for
-   large files), call the two upload routes. API exists; no UI. Start at `web/src/app/submit/`.
-2. **Staff publish and takedown screens** in `/admin`: list `ready` artifacts with inspection results,
-   publish with a version and rights, take down with a reason. API exists. Start at
-   `web/src/app/admin/apps/[id]/page.tsx` and `web/src/app/admin/actions.ts`.
-3. **Web push** for the home-screen web app (M8): service worker, subscription table, VAPID sending.
+1. **Web push** for the home-screen web app (M8): service worker, subscription table, VAPID sending.
    Needs VAPID keys (owner item 9 below) to run, but can be built against generated test keys.
-4. **iOS**: device testing, an app icon, deep links from update notifications to the app page
+2. **iOS**: device testing, an app icon, deep links from update notifications to the app page
    (`userInfo["slug"]` is already set in `ios/Tweakdex/AppModel.swift`).
-5. Lighthouse and the 10k-app search timing for M3 have not been measured.
-6. Advisors: run Supabase's security and performance advisors after the next migrations and fix
+3. Lighthouse and the 10k-app search timing for M3 have not been measured.
+4. Advisors: run Supabase's security and performance advisors after the next migrations and fix
    findings in a new migration.
 
 ## 4. Waits on the owner (Sherif)
@@ -73,7 +68,9 @@ None of these can be done by an agent. Values go into hosting settings, never th
 1. Sign in once to the site, then promote that account to admin (`docs/05-infrastructure-deployment.md`
    5.3 step 4).
 2. Cloudflare R2: buckets `quarantine` and `artifacts` (and `media`), and two API tokens limited to them
-   (web and worker). Variables: `S3_*` (see `AGENTS.md`).
+   (web and worker). Variables: `S3_*` (see `AGENTS.md`). The `quarantine` bucket needs a CORS rule
+   allowing `PUT` from the site's origin with headers `content-type` and `x-amz-checksum-sha256`,
+   because browsers upload straight to it.
 3. Hosting: the web app (Vercel by default) and the worker (Fly.io or Railway).
 4. The worker database password, then run `supabase/roles/worker_role.sql` (re-run it after each
    change to that file).

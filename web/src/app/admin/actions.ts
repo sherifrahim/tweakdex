@@ -18,6 +18,8 @@ import {
   updateApp,
 } from "@/lib/admin/commands";
 import { parseOrThrow, runAction, type ActionState } from "@/lib/admin/action-state";
+import { publishArtifact, takeDownArtifact } from "@/lib/distribution/commands";
+import { publishSchema, takedownSchema } from "@/lib/validation/distribution";
 import { requireUser } from "@/lib/api/guard";
 import { fromPostgresError } from "@/lib/api/respond";
 import { uuidSchema } from "@/lib/validation/catalogue";
@@ -174,6 +176,26 @@ export async function rejectArtifactAction(_: ActionState, form: FormData): Prom
     await rejectArtifact(supabase, id(form), reason);
     refresh();
     return "Package rejected.";
+  });
+}
+
+export async function publishArtifactAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireUser("moderator");
+    const input = parseOrThrow(publishSchema, formToObject(form, { skip: ["id"] }));
+    await publishArtifact(supabase, id(form), input);
+    refresh();
+    return "Publishing. The worker copies and verifies the file, then it goes live.";
+  });
+}
+
+export async function takeDownArtifactAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireUser("moderator");
+    const input = parseOrThrow(takedownSchema, formToObject(form, { skip: ["id"] }));
+    await takeDownArtifact(supabase, id(form), input);
+    refresh();
+    return "Package withdrawn. Its file will be purged.";
   });
 }
 

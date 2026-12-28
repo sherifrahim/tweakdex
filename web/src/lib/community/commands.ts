@@ -11,7 +11,7 @@ function check(error: PgError): void {
 
 export type OwnSubmission = Pick<
   SubmissionRow,
-  "id" | "kind" | "status" | "payload" | "claimed_rights_status" | "review_notes" | "reviewed_at" | "created_at" | "app_id"
+  "id" | "kind" | "status" | "payload" | "claimed_rights_status" | "review_notes" | "reviewed_at" | "created_at" | "app_id" | "artifact_id"
 >;
 
 export async function createAppSubmission(supabase: ServerSupabase, userId: string, input: AppSubmission): Promise<OwnSubmission> {
@@ -26,7 +26,7 @@ export async function createAppSubmission(supabase: ServerSupabase, userId: stri
       claimed_rights_status,
       rights_evidence: rights_evidence ?? null,
     })
-    .select("id, kind, status, payload, claimed_rights_status, review_notes, reviewed_at, created_at, app_id")
+    .select("id, kind, status, payload, claimed_rights_status, review_notes, reviewed_at, created_at, app_id, artifact_id")
     .single();
   check(error);
   return data as OwnSubmission;
@@ -48,7 +48,7 @@ export async function createRepositorySubmission(supabase: ServerSupabase, input
 export async function listOwnSubmissions(supabase: ServerSupabase, userId: string, limit = 50): Promise<OwnSubmission[]> {
   const { data, error } = await supabase
     .from("submissions")
-    .select("id, kind, status, payload, claimed_rights_status, review_notes, reviewed_at, created_at, app_id")
+    .select("id, kind, status, payload, claimed_rights_status, review_notes, reviewed_at, created_at, app_id, artifact_id")
     .eq("submitter_id", userId)
     .order("created_at", { ascending: false })
     .limit(limit);
